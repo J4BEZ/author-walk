@@ -8,7 +8,7 @@
 ```
 author-walk/
 ├── frontend/     React 19 + Vite 화면, 기존 json-server (server/, db.json)
-├── backend/      Spring Boot 서버 (준비 중)
+├── backend/      Spring Boot 4 서버 (Java 17, Gradle, H2)
 └── docs/         프론트엔드와 백엔드가 함께 보는 문서 (ERD, API 정의서)
 ```
 
@@ -31,13 +31,22 @@ API 서버 주소는 `frontend/.env` 의 `VITE_API_URL` 로 정합니다. <br>
 
 ### 서버 (backend)
 
-준비 중입니다.
+JDK **17** 이 필요합니다.
+
+```bash
+cd backend
+./gradlew bootRun       # Windows : gradlew.bat bootRun
+```
+
+서버는 `http://localhost:8080` 에서 실행되고, H2 콘솔은 `http://localhost:8080/h2-console` 입니다. <br>
+자세한 내용은 [backend/README.md](backend/README.md) 에 있습니다.
 
 ## 문서
 
 | 문서 | 내용 |
 | --- | --- |
 | [frontend/README.md](frontend/README.md) | 화면 사용법, 개발 명령, 코드 구조, json-server 데이터와 엔드포인트 |
+| [backend/README.md](backend/README.md) | 서버 실행, 패키지 구조, 엔드포인트 |
 | [frontend/docs/STRUCTURE.md](frontend/docs/STRUCTURE.md) | 프론트엔드 폴더 구조와 import 규칙 |
 | [frontend/docs/API.md](frontend/docs/API.md) | 화면별 요청과 응답 (json-server 기준) |
 | `docs/` | ERD, API 정의서 (작성 예정) |
