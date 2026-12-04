@@ -1,6 +1,7 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,7 @@ public class BookService {
         Instant now = Instant.now();
 
         book.setId(null);
-        book.setLikes(0L);
+        book.setLikes(0L); // TODO: 이 줄 삭제 가능. book_likes 테이블에 행이 없어 집계값 이미 0.
         book.setCreatedAt(now);
         book.setUpdatedAt(now);
 
@@ -72,16 +73,23 @@ public class BookService {
         bookRepository.delete(existing);
     }
 
+
     // V2 호환 API - 좋아요 증가 (POST /books/{id}/likes)
     @Transactional
     public Long increaseLikes(Long id) {
         int updated = bookRepository.increaseLikes(id);
+        // TODO: BookService의 increaseLikes(Long id) 메서드를 제거
+        // TODO: BookLikeService에 toggleLike(Long bookId, String userId)를 구현
+        // 이 때, userId는 인증된 사용자의 로그인 ID!
 
         if (updated == 0) {
             throw new BookNotFoundException(id);
         }
 
         return findById(id).getLikes();
+        // TODO: 좋아요 총합이 필요한 부분에
+        // `bookLikeRepository.countByBook_Id(bookId)`를 호출해 
+        // 응답 DTO의 likes에 담도록 구현
     }
 
     // V2 호환 API - 좋아요 토글 (POST /books/{id}/likes)

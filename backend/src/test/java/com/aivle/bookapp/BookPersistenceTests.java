@@ -1,6 +1,8 @@
 package com.aivle.bookapp;
 
 import com.aivle.bookapp.domain.BookLike;
+import com.aivle.bookapp.domain.Book;
+import jakarta.validation.ConstraintViolationException;
 import com.aivle.bookapp.repository.BookLikeRepository;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.UserRepository;
@@ -21,6 +23,31 @@ class BookPersistenceTests {
     @Autowired UserRepository users;
     @Autowired BookRepository books;
     @Autowired BookLikeRepository likes;
+
+    @Test
+    void invalidTextIsRejectedBeforeInsertion() {
+        var book = new Book(null, "\u00a0", "글\u202e쓴이");
+        book.setOwner(users.findByUserId("admin").orElseThrow());
+        book.setDescription("Z\u0336\u0352\u0353");
+        book.setContent("본문\u0000");
+        assertThatThrownBy(() -> books.saveAndFlush(book))
+                .isInstanceOfSatisfying(ConstraintViolationException.class, error ->
+                        assertThat(error.getConstraintViolations())
+                                .extracting(violation -> violation.getPropertyPath().toString())
+                                .contains("title", "author", "description", "content"));
+    }
+
+    @Test
+    void unicodeBookTextIsValidatedOnInsertAndUpdate() {
+        var book = new Book(null, "😀".repeat(100), "글쓴이");
+        book.setOwner(users.findByUserId("admin").orElseThrow());
+        book.setContent("첫 문단\n두 번째 문단 👨‍👩‍👧");
+        books.saveAndFlush(book);
+        assertThat(jdbc.queryForObject("select content from books where id = ?", String.class, book.getId()))
+                .isEqualTo(book.getContent());
+        book.setTitle("숨은\u200B문자");
+        assertThatThrownBy(books::flush).isInstanceOf(ConstraintViolationException.class);
+    }
 
     @Test
     void tablesContainExactlyTheAgreedColumns() {

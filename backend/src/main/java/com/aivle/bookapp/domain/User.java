@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -36,6 +37,7 @@ public class User {
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
+    @NotNull(message = "회원 권한은 필수입니다.")
     @ColumnDefault("'user'")
     @Column(nullable = false, length = 16)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
