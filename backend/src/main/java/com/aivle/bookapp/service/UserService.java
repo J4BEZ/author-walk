@@ -1,5 +1,6 @@
 package com.aivle.bookapp.service;
 
+import com.aivle.bookapp.exception.DuplicateUserIdException;
 import com.aivle.bookapp.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,7 +36,7 @@ public class UserService {
     // 회원 아이디 중복 검증
     public void validateDuplicateUserId(String userId) {
         if (userRepository.existsByUserId(userId)) {
-            throw new IllegalArgumentException("이미 사용 중인 아이디입니다.");
+            throw new DuplicateUserIdException(userId);
         }
     }
 
