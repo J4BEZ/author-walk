@@ -13,7 +13,7 @@
 
 ### 로컬에서 실행하기
 
-Node.js **24.7 이상**이 필요합니다. 아래의 `/path/to/author-walk`를 클론한 폴더 경로로 바꿉니다.
+Node.js **24.7 이상**이 필요합니다. 아래의 `/path/to/author-walk/front-end`경로를 클론한 폴더 경로 아래의 `/front-end` 폴더 경로로 바꿉니다
 
 Windows PowerShell에서는 `.env`가 없을 때 `Copy-Item .env.example .env`로 파일을 만듭니다.<br>
 PowerShell에서 `npm.ps1` 실행이 차단되면 명령의 `npm`을 `npm.cmd`로 바꿉니다.
@@ -21,7 +21,7 @@ PowerShell에서 `npm.ps1` 실행이 차단되면 명령의 `npm`을 `npm.cmd`�
 Bash에서 첫 번째 터미널을 열어 의존성을 설치하고 API 서버를 실행합니다.
 
 ```bash
-cd "/path/to/author-walk"
+cd "/path/to/author-walk/frontend"
 npm ci
 if [ ! -f .env ]; then
   cp .env.example .env
@@ -32,7 +32,7 @@ npm run server
 API 서버를 켜 둔 채 두 번째 터미널을 열어 화면을 실행합니다.
 
 ```bash
-cd "/path/to/author-walk"
+cd "/path/to/author-walk/frontend"
 npm run dev
 ```
 
