@@ -1,11 +1,10 @@
--- Initial snapshot of frontend/db.json for the embedded H2 database.
-INSERT INTO users (id, user_id, password_hash, role, created_at)
-VALUES (1, 'gildong1234', 'argon2id$m=19456,t=2,p=1$8220b101c80364d1caa82dba5202d743$65a979f2f9ea41c71253fdb2c7e62166e1179a75a9c23e7afd5823c897c897d8', 'user', '2026-11-20T09:00:00.000Z');
-INSERT INTO users (id, user_id, password_hash, role, created_at)
-VALUES (2, 'younghee5678', 'argon2id$m=19456,t=2,p=1$77083285d22b992bac5d06fb2a894417$33f3b0f0ebfaf5abcd48756e88c8963d0835d10eaca591a69ee8ed52d930adb4', 'user', '2026-11-20T10:00:00.000Z');
-INSERT INTO users (id, user_id, password_hash, role, created_at)
-VALUES (3, 'admin', 'argon2id$m=19456,t=2,p=1$e1af73f8c19186cf87543898c3ddabba$fc40dbcb4543298c8efc3b2b08fcfd801c6910aea450ed7cdb3258cecd4d38ce', 'admin', '2026-11-23T16:39:47.830Z');
-ALTER TABLE users ALTER COLUMN id RESTART WITH 4;
+-- H2 내장 db 초기 적재용 데이터
+INSERT INTO users (user_id, password_hash, role, created_at)
+VALUES ('gildong1234', 'argon2id$m=19456,t=2,p=1$8220b101c80364d1caa82dba5202d743$65a979f2f9ea41c71253fdb2c7e62166e1179a75a9c23e7afd5823c897c897d8', 'user', '2026-11-20T09:00:00.000Z');
+INSERT INTO users (user_id, password_hash, role, created_at)
+VALUES ('younghee5678', 'argon2id$m=19456,t=2,p=1$77083285d22b992bac5d06fb2a894417$33f3b0f0ebfaf5abcd48756e88c8963d0835d10eaca591a69ee8ed52d930adb4', 'user', '2026-11-20T10:00:00.000Z');
+INSERT INTO users (user_id, password_hash, role, created_at)
+VALUES ('admin', 'argon2id$m=19456,t=2,p=1$e1af73f8c19186cf87543898c3ddabba$fc40dbcb4543298c8efc3b2b08fcfd801c6910aea450ed7cdb3258cecd4d38ce', 'admin', '2026-11-23T16:39:47.830Z');
 
 INSERT INTO books (id, title, author, description, content, user_id, cover_image_url, cover_thumbnail_url, created_at, updated_at)
 VALUES (1, '운수 좋은 날', '현진건', '비 오는 겨울날, 인력거꾼 김 첨지에게 찾아온 운수 좋은 하루 (1924년 단편소설, 퍼블릭 도메인, 출처 : 위키문헌)', '새침하게 흐린 품이 눈이 올 듯하더니 눈은 아니 오고 얼다가 만 비가 추적추적 내리었다.

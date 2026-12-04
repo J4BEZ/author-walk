@@ -21,10 +21,6 @@ import java.time.Instant;
 @Table(name = "users")
 public class User {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Long id;
-
     @Column(name = "user_id", nullable = false, unique = true, updatable = false, length = 15,
             check = @CheckConstraint(constraint = "regexp_like(user_id, '^[A-Za-z0-9_]{2,15}$')"))
     @NotBlank

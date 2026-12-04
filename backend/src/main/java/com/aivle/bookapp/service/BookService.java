@@ -33,7 +33,6 @@ public class BookService {
         Instant now = Instant.now();
 
         book.setId(null);
-        book.setLikes(0L); // TODO: 이 줄 삭제 가능. book_likes 테이블에 행이 없어 집계값 이미 0.
         book.setCreatedAt(now);
         book.setUpdatedAt(now);
 
@@ -73,7 +72,8 @@ public class BookService {
         bookRepository.delete(existing);
     }
 
-
+    // 컴파일 오류 방지용 주석 처리
+/*
     // V2 호환 API - 좋아요 증가 (POST /books/{id}/likes)
     @Transactional
     public Long increaseLikes(Long id) {
@@ -91,7 +91,7 @@ public class BookService {
         // `bookLikeRepository.countByBook_Id(bookId)`를 호출해 
         // 응답 DTO의 likes에 담도록 구현
     }
-
+*/
     // V2 호환 API - 좋아요 토글 (POST /books/{id}/likes)
     // TODO: BOOK_LIKES 중간 테이블 및 Repository 연동
     // TODO: 인증된 회원의 좋아요 등록 여부 확인

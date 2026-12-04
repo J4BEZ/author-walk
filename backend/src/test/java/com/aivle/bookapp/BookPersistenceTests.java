@@ -3,6 +3,11 @@ package com.aivle.bookapp;
 import com.aivle.bookapp.domain.BookLike;
 import com.aivle.bookapp.domain.Book;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.Hibernate;
+import org.hibernate.SessionFactory;
+import tools.jackson.databind.ObjectMapper;
 import com.aivle.bookapp.repository.BookLikeRepository;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.UserRepository;
@@ -23,6 +28,31 @@ class BookPersistenceTests {
     @Autowired UserRepository users;
     @Autowired BookRepository books;
     @Autowired BookLikeRepository likes;
+    @Autowired EntityManager entityManager;
+    @Autowired EntityManagerFactory entityManagerFactory;
+    @Autowired ObjectMapper objectMapper;
+
+    @Test
+    void bookResponsesReadOwnerIdsWithoutLoadingUsers() {
+        entityManager.clear();
+        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        try {
+            var result = books.findAll();
+            var response = objectMapper.valueToTree(result);
+            assertThat(result).hasSize(2);
+            for (int index = 0; index < result.size(); index++) {
+                assertThat(response.get(index).get("userId").asString())
+                        .isEqualTo(result.get(index).getUserId());
+                assertThat(Hibernate.isInitialized(result.get(index).getOwner())).isFalse();
+            }
+            assertThat(statistics.getPrepareStatementCount()).isOne();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+        assertThat(users.findById("admin")).isPresent();
+    }
 
     @Test
     void invalidTextIsRejectedBeforeInsertion() {
@@ -56,7 +86,7 @@ class BookPersistenceTests {
                 where table_schema = current_schema and upper(table_name) = ?
                 """;
         assertThat(jdbc.queryForList(columns, String.class, "USERS")).containsExactlyInAnyOrder(
-                "ID", "USER_ID", "PASSWORD_HASH", "ROLE", "CREATED_AT");
+                "USER_ID", "PASSWORD_HASH", "ROLE", "CREATED_AT");
         assertThat(jdbc.queryForList(columns, String.class, "BOOKS")).containsExactlyInAnyOrder(
                 "ID", "TITLE", "AUTHOR", "DESCRIPTION", "CONTENT", "USER_ID",
                 "COVER_IMAGE_URL", "COVER_THUMBNAIL_URL", "CREATED_AT", "UPDATED_AT");
