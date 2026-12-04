@@ -13,6 +13,11 @@
 
 ## 실행하기
 
+**IntelliJ** : `backend` 폴더를 열고 `src/main/java/com/aivle/bookapp/BookappApplication.java` 의 `main` 옆 실행 버튼 (▶) 을 누릅니다. <br>
+저장소 루트 (`author-walk`) 를 열었다면 `backend/build.gradle` 을 우클릭해 **Link Gradle Project** 를 먼저 합니다.
+
+**터미널**
+
 ```bash
 cd backend
 ./gradlew bootRun       # Windows : gradlew.bat bootRun

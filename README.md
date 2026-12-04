@@ -31,7 +31,8 @@ API 서버 주소는 `frontend/.env` 의 `VITE_API_URL` 로 정합니다. <br>
 
 ### 서버 (backend)
 
-JDK **17** 이 필요합니다.
+JDK **17** 이 필요합니다. <br>
+IntelliJ 에서는 `backend/src/main/java/com/aivle/bookapp/BookappApplication.java` 의 실행 버튼 (▶) 으로 실행할 수 있습니다.
 
 ```bash
 cd backend
