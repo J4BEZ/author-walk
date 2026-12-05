@@ -37,8 +37,9 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
                 .allowedOriginPatterns(allowedOrigins)
 
                 // 어떤 method 를 허용할 것인가? -> GET ~ DELETE,
-                // 그리고 PATCH, DELETE, JSON 요청 전에 문 두드리는 용도인 OPTIONS 까지!
-                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                // 그리고 PATCH, DELETE, JSON 요청 전에 문 두드리는 용도인 OPTIONS,
+                // HEAD를 추가합니다.
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
 
                 // 프론트가 보내는 요청헤더 모두 허용 (Content-Type, Authorization 등)
                 .allowedHeaders("*")
