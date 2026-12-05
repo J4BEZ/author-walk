@@ -1,9 +1,13 @@
 package com.aivle.bookapp.config;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -82,5 +86,18 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
                 .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
     }
 
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new HandlerInterceptor() {
+
+            // 표지 응답에 nosniff 헤더 추가 -> 브라우저가 파일 내용으로 형식을 추측하지 않게
+            // png, webp 파일에 html 이나 script 가 섞여 있어도 브라우저가 그것으로 해석하지 않도록
+            @Override
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                response.setHeader("X-Content-Type-Options", "nosniff");
+                return true; // true : 다음 단계 (리소스 핸들러) 로 계속 진행
+            }
+        }).addPathPatterns("/covers/**"); // covers/ 아래 리소스 경로만 위 규칙을 적용
+    }
 
 }
