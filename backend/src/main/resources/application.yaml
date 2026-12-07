@@ -7,6 +7,9 @@ spring:
     name: bookapp
   profiles:
     default: local
+  sql:
+    init:
+      encoding: UTF-8
 
 
 
