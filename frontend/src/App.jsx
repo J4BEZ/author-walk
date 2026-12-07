@@ -26,7 +26,7 @@ function App() {
       <Route path="/main" element={<Main booksState={booksState} />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/mypage" element={<MyPage />} />
+      <Route path="/mypage" element={<MyPage reloadBooks={booksState.reload} />} />
       <Route path="/books" element={<Books booksState={booksState} />} />
       <Route
         path="/books/new"

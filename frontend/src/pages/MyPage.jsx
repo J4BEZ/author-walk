@@ -1,8 +1,8 @@
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {Navigate} from "react-router-dom";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
-import {changePassword} from "../features/auth/api/authApi.js";
+import {changePassword, withdrawAccount} from "../features/auth/api/authApi.js";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
 import {validatePassword} from "../utils/validation/users.js";
 import "../styles/MyPage.css";
@@ -121,12 +121,40 @@ function PasswordChangeForm({token, onReauthenticate}) {
   );
 }
 
-function MyPage() {
+function MyPage({reloadBooks}) {
   const {user, token, checking, clearAuth} = useAuth();
   const [accountNotice, setAccountNotice] = useState("");
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState("");
+  const withdrawingRef = useRef(false);
 
   function requireLogin(requestToken, notice) {
     if (clearAuth(requestToken)) setAccountNotice(notice);
+  }
+
+  async function handleWithdraw() {
+    if (!token || withdrawingRef.current) return;
+    if (!confirm("회원 탈퇴 시 계정과 등록한 작품이 함께 삭제됩니다. 계속할까요?")) return;
+    if (!confirm("탈퇴한 계정과 작품은 복구할 수 없습니다. 정말 탈퇴할까요?")) return;
+
+    withdrawingRef.current = true;
+    setWithdrawing(true);
+    setWithdrawError("");
+
+    try {
+      await withdrawAccount(token);
+      requireLogin(token, "회원 탈퇴가 완료되었습니다.");
+      void reloadBooks();
+    } catch (error) {
+      if (error?.cause?.status === 401) {
+        requireLogin(token, "로그인이 만료됐어요. 다시 로그인한 뒤 탈퇴해 주세요.");
+      } else {
+        setWithdrawError("회원 탈퇴 중 오류가 발생했어요. 다시 시도해 주세요.");
+      }
+    } finally {
+      withdrawingRef.current = false;
+      setWithdrawing(false);
+    }
   }
 
   if (!checking && !user) return <Navigate to="/login" replace state={{accountNotice}} />;
@@ -158,8 +186,15 @@ function MyPage() {
               </section>
 
               <div className="my-page-account-actions">
-                <button className="my-page-button my-page-withdraw" type="button" disabled>회원 탈퇴</button>
+                <button
+                  className="my-page-button my-page-withdraw"
+                  type="button"
+                  onClick={handleWithdraw}
+                  disabled={withdrawing}>
+                  {withdrawing ? "탈퇴 처리 중..." : "회원 탈퇴"}
+                </button>
               </div>
+              {withdrawError && <p role="alert">{withdrawError}</p>}
             </>
           )}
         </div>
