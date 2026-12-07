@@ -10,6 +10,7 @@ import Books from "./pages/Books.jsx";
 import BookDetail from "./pages/BookDetail.jsx";
 import BookCreate from "./pages/BookCreate.jsx";
 import BookEdit from "./pages/BookEdit.jsx";
+import MyPage from "./pages/MyPage.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 function App() {
@@ -25,6 +26,7 @@ function App() {
       <Route path="/main" element={<Main booksState={booksState} />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/mypage" element={<MyPage />} />
       <Route path="/books" element={<Books booksState={booksState} />} />
       <Route
         path="/books/new"
