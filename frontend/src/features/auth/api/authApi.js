@@ -29,10 +29,17 @@ export async function signup(userId, password) {
  * @returns {Promise<string>}  로그인 성공 시 발급된 인증 토큰 (JWT)
  */
 export async function login(userId, password) {
-  const { token } = await request('/auth/login', {
+  const result = await request('/auth/login', {
     method: 'POST',
     body: { userId, password },
+    expectedStatus: 200,
   });
+
+  const token = result?.token;
+  if (typeof token !== 'string' || !token.trim()) {
+    throw new Error('로그인 응답에서 토큰을 받지 못했습니다.');
+  }
+
   return token;
 }
 
