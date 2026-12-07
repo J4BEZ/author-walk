@@ -103,11 +103,11 @@ public class UserService {
     // USER-05. 비밀번호 변경 (PATCH /auth/me/password)
     @Transactional
     public void changePassword(
-            String authorization,
+            String userId,
             String currentPassword,
             String newPassword
     ) {
-        User user = getCurrentUser(authorization);
+        User user = findAuthenticatedUser(userId);
 
         // TODO: 기존 토큰 무효화 로직 연동
         changePassword(user, currentPassword, newPassword);
