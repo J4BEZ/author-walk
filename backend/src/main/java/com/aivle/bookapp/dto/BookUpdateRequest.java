@@ -87,23 +87,24 @@ public class BookUpdateRequest {
 
 
     // 명시적으로 전달된 null 검증
+    // 메서드 이름이 errors 의 키가 됨 (isTitle -> "title")
     @AssertTrue(message = "제목은 필수입니다.")
-    public boolean isTitleValid() {
+    public boolean isTitle() {
         return !titleProvided || title != null;
     }
 
     @AssertTrue(message = "저자는 필수입니다.")
-    public boolean isAuthorValid() {
+    public boolean isAuthor() {
         return !authorProvided || author != null;
     }
 
     @AssertTrue(message = "작품 소개는 null일 수 없습니다.")
-    public boolean isDescriptionValid() {
+    public boolean isDescription() {
         return !descriptionProvided || description != null;
     }
 
     @AssertTrue(message = "본문은 필수입니다.")
-    public boolean isContentValid() {
+    public boolean isContent() {
         return !contentProvided || content != null;
     }
 }
