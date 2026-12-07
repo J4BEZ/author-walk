@@ -44,11 +44,14 @@ export async function getBooks(query = {}) {
 
 /**
  * 도서 한 권
- * @param {number} id
+ * @param {number | string} id
  * @returns {Promise<BookView>}
  */
 export async function getBook(id) {
-  // GET /books/:id (없으면 404 -> request 가 에러로 던짐)
+  if (!/^\d+$/.test(String(id))) {
+    throw new Error('잘못된 작품 번호예요.', { cause: { status: 400 } });
+  }
+
   return request(`/books/${id}`);
 }
 

@@ -31,7 +31,7 @@ function BookEdit({editBook}) {
   const {id} = useParams();
 
   // 기존 작품 불러오기 (주소, 타임아웃, 404 문구는 booksApi 와 훅이 처리)
-  const {book, loading, error} = useBookDetail(Number(id));
+  const {book, loading, error} = useBookDetail(id ?? "");
 
   if (loading || (!book && !error)) {
     return (

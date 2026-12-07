@@ -226,7 +226,7 @@ export function useBookList(token = null) {
 
 /**
  * 도서 한 권 화면용 훅 (상세, 수정 화면) : id 가 바뀌면 다시 불러옵니다
- * @param {number | null} id  아직 고른 도서가 없으면 null
+ * @param {number | string | null} id  아직 고른 도서가 없으면 null
  */
 export function useBookDetail(id) {
   const [book, setBook] = useState(/** @type {BookView | null} */ (null));
@@ -237,19 +237,22 @@ export function useBookDetail(id) {
     if (id === null) return;
     let ignore = false; // id 가 빨리 바뀌면 늦게 온 이전 응답은 버리기
 
-    async function load() {
+    const load = async () => {
       setLoading(true);
       setError(null);
       try {
-        const found = await getBook(/** @type {number} */ (id));
+        const found = await getBook(id);
         if (!ignore) setBook(found);
       } catch (e) {
         console.error(e);
-        if (!ignore) setError(toMessage(e, '도서를 불러오지 못했어요'));
+        const message = e instanceof Error && e.cause?.status === 400
+          ? '잘못된 작품 번호예요.'
+          : toMessage(e, '도서를 불러오지 못했어요');
+        if (!ignore) setError(message);
       } finally {
         if (!ignore) setLoading(false);
       }
-    }
+    };
     load();
 
     return () => {
