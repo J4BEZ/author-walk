@@ -17,6 +17,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.transaction.TestTransaction;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -130,6 +132,87 @@ class BookPersistenceTests {
         books.flush();
         assertThat(likes.countByBook_Id(first.getId())).isZero();
         assertThat(likes.countByBook_Id(second.getId())).isOne();
+    }
+
+    @Test
+    void batchCountsMatchSingleCountsAndUseOneQuery() {
+        var first = books.findById(1L).orElseThrow();
+        var second = books.findById(2L).orElseThrow();
+        likes.save(new BookLike(first, first.getOwner()));
+        likes.save(new BookLike(first, second.getOwner()));
+        likes.flush();
+        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        try {
+            var counts = likes.countLikesByBookIds(List.of(first.getId(), second.getId()));
+            assertThat(counts).hasSize(1);
+            assertThat(counts.get(0).getBookId()).isEqualTo(first.getId());
+            assertThat(counts.get(0).getLikeCount()).isEqualTo(2L);
+            assertThat(statistics.getPrepareStatementCount()).isOne();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+        assertThat(likes.countByBook_Id(first.getId())).isEqualTo(2L);
+        assertThat(likes.countLikesByBookIds(List.of(second.getId(), -1L))).isEmpty();
+    }
+
+    @Test
+    void deletingMemberLikesAllowsAccountDeletionAndPreservesOtherMembers() {
+        var reader = users.findById("admin").orElseThrow();
+        assertThat(books.findByOwner_UserId(reader.getUserId())).isEmpty();
+        var first = books.findById(1L).orElseThrow();
+        var second = books.findById(2L).orElseThrow();
+        likes.save(new BookLike(first, reader));
+        likes.save(new BookLike(second, reader));
+        likes.save(new BookLike(first, first.getOwner()));
+        likes.flush();
+
+        likes.deleteByUser_UserId(reader.getUserId());
+        users.delete(reader);
+        users.flush();
+        entityManager.clear();
+
+        assertThat(users.findById("admin")).isEmpty();
+        assertThat(likes.countByBook_Id(first.getId())).isOne();
+        assertThat(likes.countByBook_Id(second.getId())).isZero();
+        assertThat(books.count()).isEqualTo(2);
+        likes.deleteByUser_UserId("admin");
+        likes.flush();
+        assertThat(likes.count()).isOne();
+    }
+
+    @Test
+    void rollingBackWithdrawalRestoresAccountAndLikes() {
+        var book = books.findById(1L).orElseThrow();
+        var reader = users.findById("admin").orElseThrow();
+        var saved = likes.saveAndFlush(new BookLike(book, reader));
+        Long likeId = saved.getId();
+        TestTransaction.flagForCommit();
+        TestTransaction.end();
+        try {
+            TestTransaction.start();
+            likes.deleteByUser_UserId("admin");
+            users.deleteById("admin");
+            users.flush();
+            assertThat(users.findById("admin")).isEmpty();
+            TestTransaction.flagForRollback();
+            TestTransaction.end();
+
+            TestTransaction.start();
+            entityManager.clear();
+            assertThat(users.findById("admin")).isPresent();
+            assertThat(likes.findById(likeId)).isPresent();
+        } finally {
+            if (TestTransaction.isActive()) {
+                TestTransaction.flagForRollback();
+                TestTransaction.end();
+            }
+            TestTransaction.start();
+            likes.deleteById(likeId);
+            TestTransaction.flagForCommit();
+            TestTransaction.end();
+        }
     }
 
     @Test
