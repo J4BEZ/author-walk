@@ -1,4 +1,4 @@
-import {useNavigate} from "react-router-dom";
+import {useLocation, useNavigate} from "react-router-dom";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import {useLoginForm} from "../features/auth/hooks/useLoginForm.js";
@@ -7,6 +7,7 @@ import "../styles/Login.css";
 // 입력, 제출, 실패 메시지는 useLoginForm 이 맡고, 이 화면은 성공 후 어디로 갈지만 정합니다
 function Login() {
   const navigate = useNavigate();
+  const {state} = useLocation();
   const {form, error, submitting, handleChange, handleSubmit} = useLoginForm({
     onSuccess: () => navigate("/main"),
   });
@@ -20,6 +21,7 @@ function Login() {
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="login-form-header">
               <h2>로그인</h2>
+              {state?.accountNotice && <p role="status">{state.accountNotice}</p>}
             </div>
 
             <div className="login-field">
