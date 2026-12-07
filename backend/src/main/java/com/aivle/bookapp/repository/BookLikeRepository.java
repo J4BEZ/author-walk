@@ -41,5 +41,8 @@ public interface BookLikeRepository extends JpaRepository<BookLike, Long> {
             """)
     List<Long> findLikedBookIds(@Param("userId") String userId, @Param("bookIds") Collection<Long> bookIds);
 
-    void deleteByUser_UserId(String userId); // 회원탈퇴용
+    // 회원탈퇴용 : 조회 없이 한 번에 삭제 (지운 개수 반환)
+    @Modifying(clearAutomatically = true)
+    @Query("delete from BookLike bookLike where bookLike.user.userId = :userId")
+    int deleteByUser_UserId(@Param("userId") String userId);
 }
