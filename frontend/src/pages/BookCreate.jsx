@@ -3,8 +3,6 @@ import {useNavigate} from "react-router-dom";
 
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
-import BookCoverGenerator from "../features/OpenAI_Integration/components/BookCoverGenerator.jsx";
-import BookAnalysis from "../features/OpenAI_Integration/components/BookAnalysis.jsx";
 
 import {
   normalizeBookInput,
@@ -39,7 +37,6 @@ function BookCreate({addBook}) {
     content: "",
   });
 
-  const [coverImageUrl, setCoverImageUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
@@ -49,10 +46,6 @@ function BookCreate({addBook}) {
       ...prev,
       [name]: value,
     }));
-  };
-
-  const handleSaveCover = async (dataUrl) => {
-    setCoverImageUrl(dataUrl);
   };
 
   const handleSubmit = async (e) => {
@@ -76,7 +69,7 @@ function BookCreate({addBook}) {
         author: clean.author,
         description: clean.description,
         content: clean.content,
-        coverImageUrl,
+        coverImageUrl: "",
       });
 
       alert(`등록했습니다 (id ${saved.id})`);
@@ -88,89 +81,75 @@ function BookCreate({addBook}) {
     }
   };
 
-  const aiBook = {
-    title: form.title,
-    author: form.author,
-    content: form.content,
-  };
-
   return (
     <>
       <Header />
 
-      <main className="book-create-page">
-        <div className="book-create-layout">
-          <section className="book-create-left">
-            <h1>작품 등록</h1>
+      <main className="book-create-page book-registration">
+        <form className="book-registration-form" onSubmit={handleSubmit}>
+          <h1 className="book-registration-title">작품 등록</h1>
+          <div className="book-create-layout">
+            <section className="book-create-left" aria-label="작품 정보">
+              <div className="book-create-info">
+                <div className="book-create-field">
+                  <label htmlFor="title">작품 제목</label>
+                  <input
+                    id="title"
+                    name="title"
+                    value={form.title}
+                    onChange={handleChange}
+                    placeholder="작품 제목을 입력해 주세요"
+                  />
+                </div>
 
-            <div className="book-create-info">
-              <div className="book-create-field">
-                <label htmlFor="title">작품 제목</label>
-                <input
-                  id="title"
-                  name="title"
-                  value={form.title}
-                  onChange={handleChange}
-                />
+                <div className="book-create-field">
+                  <label htmlFor="author">작가명</label>
+                  <input
+                    id="author"
+                    name="author"
+                    value={form.author}
+                    onChange={handleChange}
+                    aria-describedby="author-hint"
+                  />
+                  <p id="author-hint" className="book-registration-hint">
+                    작품에 공개되는 이름입니다. 필명으로 바꿀 수 있어요.
+                  </p>
+                </div>
+
+                <div className="book-create-field book-create-description">
+                  <label htmlFor="description">작품 소개</label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    value={form.description}
+                    onChange={handleChange}
+                    placeholder="독자에게 작품을 소개해 주세요"
+                  />
+                </div>
               </div>
-
-              <div className="book-create-field">
-                <label htmlFor="author">작가명</label>
-                <input
-                  id="author"
-                  name="author"
-                  value={form.author}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="book-create-field book-create-description">
-                <label htmlFor="description">작품 소개</label>
-                <textarea
-                  id="description"
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className="book-create-right">
-            <h2>작품 내용</h2>
-
-            <textarea
-              className="book-create-content"
-              name="content"
-              value={form.content}
-              onChange={handleChange}
-            />
-
-            <p className="book-create-count">글자수 {countChars(form.content)}자</p>
-
-            {/* 1. 전문 기반 AI 표지 생성 */}
-            <section className="book-create-ai-section">
-              <h2>AI 표지 생성</h2>
-
-              <BookCoverGenerator book={aiBook} onSave={handleSaveCover} />
             </section>
-
-            {/* 2. AI 작품 분석 + 요약 기반 표지 생성 */}
-            <section className="book-create-ai-section">
-              <h2>AI 작품 분석</h2>
-
-              <BookAnalysis book={aiBook} onSaveCover={handleSaveCover} />
+            <section className="book-create-right">
+              <h2><label htmlFor="content">작품 내용</label></h2>
+              <textarea
+                id="content"
+                className="book-create-content"
+                name="content"
+                value={form.content}
+                onChange={handleChange}
+                placeholder="여기에 본문을 작성해 주세요"
+              />
+              <p className="book-create-count">{countChars(form.content)}자</p>
             </section>
-
+          </div>
+          <div className="book-registration-actions">
             <button
-              type="button"
+              type="submit"
               className="book-create-submit"
-              onClick={handleSubmit}
               disabled={submitting}>
               {submitting ? "등록 중..." : "작품 등록"}
             </button>
-          </section>
-        </div>
+          </div>
+        </form>
       </main>
 
       <Footer />
