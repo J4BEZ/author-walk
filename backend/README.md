@@ -56,7 +56,8 @@ cd backend
 | `SPRING_DATASOURCE_URL` | 없음 | PostgreSQL 주소 (`postgres` 프로필에서만 사용) |
 | `SPRING_DATASOURCE_USERNAME` | 없음 | PostgreSQL 사용자 |
 | `SPRING_DATASOURCE_PASSWORD` | 없음 | PostgreSQL 비밀번호 |
-| `JWT_SECRET` | 없음 | 로그인 토큰 서명 키, 32바이트 이상의 랜덤 문자열 (인증 기능 머지 뒤 적용) |
+| `JWT_SECRET` | 없음 | 로그인 토큰 서명 키, 32바이트 이상의 랜덤 문자열. 비어 있으면 실행할 때마다 임시 키를 만들어 재시작 후 다시 로그인해야 합니다 (배포 환경에는 꼭 설정) |
+| `JWT_TTL` | `1h` | 토큰 유효 시간 (예 : `30m`, `1h`), 단위 없이 숫자만 쓰면 초 |
 
 
 - `.env` 는 **서버를 실행한 폴더**에서 읽습니다.   
@@ -77,7 +78,8 @@ cd backend
 ```
 src/main/java/com/aivle/bookapp/
 ├── BookappApplication.java    시작점
-├── config/                    WebConfig (CORS)
+├── config/                    WebConfig (CORS, 인터셉터 등록), PasswordConfig
+├── auth/                      JWT 발급·검증, 비밀번호 해시, 인증 인터셉터, @LoginUser
 ├── domain/                    Entity
 ├── repository/                Repository
 ├── service/                   Service
