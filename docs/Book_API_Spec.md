@@ -72,7 +72,7 @@
 
 - 요청 예시: `GET /books/1` (본문/인증 없음).
 - 성공 `200 OK`: 공통 Book 객체 전체.
-- 실패 `404`: 존재하지 않는 작품. V2와 동일하게 `{}` 반환 가능. 잘못된 ID 형식은 `400`으로 처리하는 것을 제안한다.
+- 실패 `404` 목표 응답은 `{"message":"작품을 찾을 수 없습니다. id: 1"}`이다. ID 형식이 잘못되면 `400`을 반환한다. 현재 404 본문과 전환 범위는 4절을 참고한다.
 
 ### BOOK-03 — POST /books
 
@@ -174,8 +174,12 @@ V2 표지 저장 정책 유지: PNG/JPEG/WebP Data URL, 디코딩 후 최대 7 M
 | 400 | 입력 검증 오류 | `{"message":"작품 제목을 입력해주세요"}` |
 | 401 | JWT 누락/만료/잘못된 토큰 | `{"message":"로그인이 필요합니다."}` |
 | 403 | 소유자 또는 관리자가 아님 | `{"message":"권한이 없습니다."}` |
-| 404 | 작품이 없음 | `{}` |
+| 404 | 작품이 없음 | `{"message":"작품을 찾을 수 없습니다. id: 1"}` |
+| 404 | 회원이 없음 | `{"message":"회원을 찾을 수 없습니다. ID: writer01"}` |
+| 404 | 등록되지 않은 요청 경로 | `{"message":"요청 경로를 찾을 수 없습니다."}` |
 | 500 | 내부 오류 | `{"message":"서버 오류가 발생했습니다."}` |
+
+표의 `404` 예시는 목표 계약이다. 현재 PR #33 구현은 이 세 경우에 `{}`를 반환한다. 전환할 때 `GlobalExceptionHandler`에서 작품·회원 미존재와 등록되지 않은 요청 경로에 각각 `message`를 내려준다. `/auth/me`에서 토큰에 해당하는 회원이 없는 경우는 인증 실패로 `401`을 반환하는 계약을 따른다.
 
 PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답을 처리한다. `@Valid` 요청 검증 실패는 `message`와 필드별 `errors`를 반환하며, DB 제약 위반은 `409`와 일반 충돌 메시지를 반환한다. `401`·`403`의 인증·인가 연동은 후속 작업이다. 회원가입 필드별 오류가 필요한 경우 `{"errors":{"userId":"이미 사용 중인 아이디입니다."}}` 형식을 유지한다. 내부 스택, 해시, 토큰 등은 응답에 포함하지 않는다. 프론트 `booksApi.js`는 401/403을 `NOT_OWNER`, 404를 숫자 `404`로 변환하므로 HTTP 상태가 중요하다.
 
@@ -278,7 +282,7 @@ flowchart LR
 ### 연동 검증 체크리스트
 
 - [ ] GET 목록 응답이 배열이며 검색/정렬, 빈 목록이 정상 동작한다.
-- [ ] GET 상세 응답이 공통 Book 계약을 따르며 존재하지 않는 ID는 404다. 좋아요 DTO를 연동한 후 집계값도 확인한다.
+- [ ] GET 상세 응답이 공통 Book 계약을 따르며 존재하지 않는 작품은 404다. 오류 메시지를 연동한 후 작품·회원 미존재 및 잘못된 경로의 `message`를 각각 확인한다. 좋아요 DTO를 연동한 후 집계값도 확인한다.
 - [ ] POST 등록 후 `id`는 숫자, `userId`는 토큰 주인이다. 좋아요 DTO 연동 후 새 작품의 집계값이 0인지 확인한다.
 - [ ] PATCH 제목만 변경하면 다른 필드는 유지된다.
 - [ ] PATCH 표지 단독 요청과 표지+updatedAt 요청 모두 정상 저장 및 조회된다.
@@ -290,15 +294,3 @@ flowchart LR
 - [ ] 표지 원본/썸네일 접근이 정상이다.
 - [ ] 회원별 토글 연동 후 인증, 반복 등록·취소, 동시 요청, `liked`와 `likes` 일치 여부를 확인한다. 작품 삭제 시 관련 좋아요도 삭제된다.
 - [ ] CORS 및 배포 환경 변수, 오류 응답을 검증한다.
-
-## 7. 확인한 소스
-
-- [BookController.java](../backend/src/main/java/com/aivle/bookapp/controller/BookController.java), [BookService.java](../backend/src/main/java/com/aivle/bookapp/service/BookService.java), [BookLikeService.java](../backend/src/main/java/com/aivle/bookapp/service/BookLikeService.java), [UserService.java](../backend/src/main/java/com/aivle/bookapp/service/UserService.java) — PR #30~#31 구현 및 TODO
-- [WebConfig.java](../backend/src/main/java/com/aivle/bookapp/config/WebConfig.java), [application.yaml](../backend/src/main/resources/application.yaml) — PR #29 CORS 설정
-- [docs/API.md](https://github.com/wj563-hash/v2/blob/main/docs/API.md) — 기존 엔드포인트 및 응답
-- [booksApi.js](https://github.com/wj563-hash/v2/blob/main/src/features/books/api/booksApi.js) — CRUD, 표지 저장, 좋아요 실제 호출
-- [client.js](https://github.com/wj563-hash/v2/blob/main/src/api/client.js) — 공통 fetch, JSON 응답 파싱, 표지 URL 변환
-- [useBooks.js](https://github.com/wj563-hash/v2/blob/main/src/features/books/hooks/useBooks.js) — 프론트 상태 갱신
-- [bookValidation.js](https://github.com/wj563-hash/v2/blob/main/src/features/books/utils/bookValidation.js), [BookCreate.jsx](https://github.com/wj563-hash/v2/blob/main/src/pages/BookCreate.jsx), [BookEdit.jsx](https://github.com/wj563-hash/v2/blob/main/src/pages/BookEdit.jsx) — 등록/수정 입력
-- [server/routes/books.js](https://github.com/wj563-hash/v2/blob/main/server/routes/books.js), [owner.js](https://github.com/wj563-hash/v2/blob/main/server/middlewares/owner.js), [covers.js](https://github.com/wj563-hash/v2/blob/main/server/middlewares/covers.js), [utils/covers.js](https://github.com/wj563-hash/v2/blob/main/server/utils/covers.js) — 권한 및 파일 처리
-- [authApi.js](https://github.com/wj563-hash/v2/blob/main/src/features/auth/api/authApi.js), [server/routes/auth.js](https://github.com/wj563-hash/v2/blob/main/server/routes/auth.js), [server/index.js](https://github.com/wj563-hash/v2/blob/main/server/index.js) — 추가 호환 API

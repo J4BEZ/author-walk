@@ -1,10 +1,10 @@
-﻿# 작가의 산책 | Spring Boot ERD 설계서
+# 작가의 산책 | Spring Boot ERD 설계서
 
 | 항목 | 내용 |
 |---|---|
 | 버전 | v0.3 |
 | 갱신일 | 2026-12-07 |
-| 기준 | [PR #32](https://github.com/J4BEZ/author-walk/pull/32)의 변경 사항 (커밋 `6b41520`) |
+| 기준 | PR #32의 변경 사항 (커밋 `6b41520`) |
 | 목적 | React V2의 데이터 계약을 유지하면서 json-server를 Spring Boot + JPA + 관계형 DB로 교체 |
 | 범위 | 회원, 작품, 표지 경로, 회원별 좋아요 저장 모델 |
 
@@ -99,8 +99,3 @@ erDiagram
 | PostgreSQL 스키마 | 로컬은 H2 인메모리 DB와 `data.sql` 시드를 사용한다. PostgreSQL을 사용할 때 `ddl-auto: validate`로 시작하려면 PK·FK·UNIQUE·CHECK·기본값·삭제 정책을 적용하는 별도 스키마 마이그레이션이 필요하다. |
 
 필수 소유 관계, 좋아요 중복 방지, 작품 삭제 시 좋아요 정리, 좋아요 행 기반 집계 방향은 서로 일관된다. 작품 등록에서 소유자 연결과 좋아요 API 연동이 완료되면 이 저장 모델을 실제 요청 경로에서 사용할 수 있다.
-
-## 6. 확인한 소스
-
-- [PR #32 변경 파일](https://github.com/J4BEZ/author-walk/pull/32/files) — 엔티티, Repository, 검증 애너테이션, DB 설정 및 영속성 테스트
-- [V2 데이터](https://github.com/wj563-hash/v2/blob/main/db.json), [V2 API 문서](https://github.com/wj563-hash/v2/blob/main/docs/API.md) — 이관 대상 데이터와 기존 API 계약

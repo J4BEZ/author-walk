@@ -119,6 +119,7 @@ Spring Boot 서비스 → `Variables` → `New Variable`
 | `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
 | `OPENAI_API_KEY` | 테스트용 OpenAI API 키 |
 | `JWT_SECRET` | JWT 인증을 사용하는 경우 백엔드 설정에 맞는 서명 키 |
+| `COVERS_DIR` | 표지 파일 저장과 `/covers` 정적 제공에 사용하는 디렉터리. 예시 `/data/covers` |
 
 `SPRING_DATASOURCE_URL`의 입력값:
 
@@ -130,6 +131,7 @@ jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABA
 - `${{...}}`는 Railway가 다른 서비스의 환경변수를 참조하는 문법이다. 직접 DB 비밀번호를 복사할 필요가 없다.
 - Spring Boot 코드가 표준 데이터소스 설정을 사용한다는 전제이다. 인증 키와 OpenAI 키 이름은 실제 코드에 맞춰 등록한다.
 - API 키와 DB 비밀번호는 Vercel이 아닌 Railway 백엔드에만 저장한다.
+- 표지 저장을 연결할 때는 Spring Boot 서비스에 Railway Volume을 `/data`로 마운트하고 `COVERS_DIR=/data/covers`를 설정한다. 백엔드의 표지 저장과 `/covers` 정적 제공이 같은 디렉터리를 읽도록 연결해야 한다. 현재 `COVERS_DIR`은 배포 설정 제안이다.
 
 ### 4-3. Spring Boot 포트 설정
 
