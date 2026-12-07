@@ -137,6 +137,5 @@ export async function saveCover(id, coverImageUrl, token) {
  * @returns {Promise<void>}
  */
 export async function deleteBook(id, token) {
-  // DELETE /books/:id (응답 본문은 빈 객체)
   await request(`/books/${id}`, { method: 'DELETE', token });
 }

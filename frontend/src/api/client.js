@@ -29,7 +29,7 @@ export function toApiUrl(path) {
  */
 
 /**
- * 서버에 요청하고 응답 본문을 객체로 돌려줍니다
+ * 서버에 요청하고 JSON 응답을 읽습니다. 204 응답은 undefined를 반환합니다.
  *
  * 실패 응답 (400, 401, 404 ...) 이면 서버가 보낸 본문을 읽어 에러에 담아 던집니다
  * - message : 본문의 message (없으면 '요청 실패 (상태 코드)')
@@ -62,6 +62,7 @@ export async function request(path, { method = 'GET', body, token } = {}) {
     });
   }
 
+  if (res.status === 204) return;
   return res.json();
 }
 

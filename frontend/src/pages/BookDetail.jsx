@@ -48,6 +48,7 @@ function BookDetail({removeBook}) {
 
     try {
       await removeBook(book.id);
+      alert("작품이 삭제되었습니다.");
       navigate("/main");
     } catch (e) {
       alertError(e, "삭제에 실패했어요");
