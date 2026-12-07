@@ -11,12 +11,10 @@ import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-@Validated
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -47,7 +45,7 @@ public class UserController {
     }
 
     // USER-04 아이디 중복 확인
-    @GetMapping("/user-id-availability")
+    @GetMapping("/userIdAvailability")
     public Map<String, Boolean> checkUserId(
             @RequestParam
             @Pattern(regexp = "[A-Za-z0-9_]{2,15}", message = "아이디는 영문, 숫자, 밑줄로 2~15자여야 합니다.")
