@@ -54,3 +54,11 @@ export async function getMe(token) {
   });
   return user; // { userId, role } (응답의 { user: ... } 껍질은 벗겨서)
 }
+
+export async function logout(token) {
+  await request('/auth/logout', {
+    method: 'POST',
+    token,
+    expectedStatus: 204,
+  });
+}

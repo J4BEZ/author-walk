@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { login as apiLogin, getMe } from '../api/authApi.js';
+import { login as apiLogin, logout as apiLogout, getMe } from '../api/authApi.js';
 
 const TOKEN_KEY = 'author-walk-token';
 
@@ -90,12 +90,19 @@ export function useAuthState() {
     setToken(token);
   };
 
-  const logout = () => {
-    // 토큰, user 모두 비우기
+  const logout = async () => {
+    if (token) {
+      try {
+        await apiLogout(token);
+      } catch (e) {
+        if (!(e instanceof Error) || e.cause?.status !== 401) throw e;
+      }
+    }
+
     removeToken();
     setToken(null);
     setUser(null);
-    
+    setCheckedToken(null);
   };
 
   return { token, user, checking, login, logout };
