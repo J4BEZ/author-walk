@@ -7,6 +7,9 @@ spring:
     name: bookapp
   profiles:
     default: local
+  config:
+    # 서버를 실행한 폴더의 .env 를 읽음 (없으면 건너뜀)
+    import: optional:file:.env[.properties]
   sql:
     init:
       encoding: UTF-8
@@ -21,7 +24,6 @@ app:
     # vercel 배포 할때는 `https://author-walk.vercel.app,https://author-walk-*-<팀이름>.vercel.app` 처럼
     # 배포시 정해진 이름을 넣으면 CORS 허용 가능
 
-    # .env 파일 읽게하는건 향후 추가할 예정
     allowed-origins:  ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 
