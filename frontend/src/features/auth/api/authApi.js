@@ -20,6 +20,7 @@ export async function signup(userId, password) {
   await request('/auth/signup', {
     method: 'POST',
     body: { userId, password },
+    expectedStatus: 201,
   });
 }
 
