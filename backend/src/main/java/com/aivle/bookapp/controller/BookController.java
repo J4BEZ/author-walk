@@ -1,5 +1,6 @@
 package com.aivle.bookapp.controller;
 
+import com.aivle.bookapp.auth.LoginUser;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.service.BookService;
@@ -32,29 +33,29 @@ public class BookController {
 
     // BOOK-03 등록
     @PostMapping
-    public ResponseEntity<Book> createBook(@Valid @RequestBody Book book) {
-        // Book saved = bookService.create(book);
-        // TODO: 테스트용 임시 userId, 인증 연동 후 제거
-        Book saved = bookService.create(book, "admin");
+    public ResponseEntity<Book> createBook(@LoginUser String userId,
+                                           @Valid @RequestBody Book book) {
+
+        Book saved = bookService.create(book, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     // BOOK-04 부분 수정 + AI 표지 저장
     @PatchMapping("/{id}")
     public Book updateBook(
+            @LoginUser String userId,
             @PathVariable Long id,
             @Valid @RequestBody BookUpdateRequest request) {
-        // return bookService.update(id, book);
-        // TODO: 테스트용 임시 userId, 인증 연동 후 제거
-        return bookService.update(id, request, "admin");
+
+        return bookService.update(id, request, userId);
     }
 
     // BOOK-05 삭제
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
-        // bookService.delete(id);
-        // TODO: 테스트용 임시 userId, 인증 연동 후 제거
-        bookService.delete(id, "admin");
+    public ResponseEntity<Void> deleteBook(@LoginUser String userId,
+                                           @PathVariable Long id) {
+
+        bookService.delete(id, userId);
         return ResponseEntity.noContent().build();
     }
 }

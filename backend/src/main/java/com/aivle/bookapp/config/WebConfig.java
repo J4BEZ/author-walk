@@ -1,11 +1,14 @@
 package com.aivle.bookapp.config;
 
+import com.aivle.bookapp.auth.AuthInterceptor;
+import com.aivle.bookapp.auth.LoginUserArgumentResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -14,6 +17,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 @Slf4j
 @Configuration
@@ -24,6 +28,9 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
 
     // 표지 이미지를 저장할 폴더 (절대 경로)
     private final Path coversDir;
+
+    // 인증 인터셉터
+    private final AuthInterceptor authInterceptor;
 
     // 표지 주소 : /covers/{uuid v4}/original.png 또는 thumbnail.webp 만 허용
     // 향후 다른 경로 및 다른 파일 허용이 필요할 경우 이 곳을 수정해야 합니다.
@@ -42,11 +49,14 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
      *
      * @param allowedOrigins 허가된 Origin 목록 (주소 또는 {@code https://author-walk-*-팀이름.vercel.app} 같은 패턴)
      * @param coversDir 정적 서빙을 진행할 디렉토리 경로
+     * @param authInterceptor 인증 인터셉터 (@Value로 Bean 주입이 안되므로 생성자에서 직접 주입)
      */
     public WebConfig(@Value("${app.cors.allowed-origins}") String[] allowedOrigins,
-                     @Value("${app.covers.dir}") Path coversDir) {
+                     @Value("${app.covers.dir}") Path coversDir,
+                     AuthInterceptor authInterceptor) {
         this.allowedOrigins = allowedOrigins;
         this.coversDir = coversDir.toAbsolutePath().normalize(); // 실행 위치 기준으로 절대 경로 보관
+        this.authInterceptor = authInterceptor;
 
         log.info("표지 폴더: {}", this.coversDir);
     }
@@ -98,6 +108,20 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
                 return true; // true : 다음 단계 (리소스 핸들러) 로 계속 진행
             }
         }).addPathPatterns("/covers/**"); // covers/ 아래 리소스 경로만 위 규칙을 적용
+
+        // 인증 인터셉터 등록
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns("/**") // 모든 경로에 적용
+                .excludePathPatterns("/covers/**"); // 단, covers/ 아래 리소스 경로는 제외
+        // (로그인과 무관한 정적 파일이라 토큰 검증, 회원 조회 생략)
     }
+
+    // @LoginUser String id 를 위한 ArgumentResolvers 등록
+    @Override
+    public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers){
+        resolvers.add(new LoginUserArgumentResolver());  // @LoginUser 매개변수 채우기
+    }
+
+
 
 }
