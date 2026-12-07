@@ -4,17 +4,16 @@ import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookResponse;
 import com.aivle.bookapp.dto.BookUpdateRequest;
-import com.aivle.bookapp.exception.BookAccessDeniedException;
-import com.aivle.bookapp.exception.BookNotFoundException;
-import com.aivle.bookapp.exception.DuplicateUserIdException;
-import com.aivle.bookapp.exception.UserNotFoundException;
+import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.repository.UserRepository;
 import com.aivle.bookapp.service.BookService;
 import com.aivle.bookapp.service.UserService;
 import com.aivle.bookapp.service.BookLikeService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +34,12 @@ class ServiceIntegrationTests {
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private EntityManager entityManager;
 
     // 작품 응답 DTO 출력용 공통 메서드
     private void printBookResponse(BookResponse response) {
