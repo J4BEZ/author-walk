@@ -7,9 +7,24 @@ import {validatePassword} from "../utils/validation/users.js";
 import "../styles/MyPage.css";
 
 const passwordFields = [
-  {name: "currentPassword", label: "현재 비밀번호", autoComplete: "current-password"},
-  {name: "newPassword", label: "새 비밀번호", autoComplete: "new-password"},
-  {name: "confirmPassword", label: "새 비밀번호 확인", autoComplete: "new-password"},
+  {
+    name: "currentPassword",
+    label: "현재 비밀번호",
+    autoComplete: "current-password",
+    hint: "지금 사용 중인 비밀번호를 입력해 주세요.",
+  },
+  {
+    name: "newPassword",
+    label: "새 비밀번호",
+    autoComplete: "new-password",
+    hint: "공백 없이 8~15자로, 영문·숫자·특수문자를 하나 이상씩 넣어 주세요.",
+  },
+  {
+    name: "confirmPassword",
+    label: "새 비밀번호 확인",
+    autoComplete: "new-password",
+    hint: "위에 입력한 새 비밀번호를 한 번 더 입력해 주세요.",
+  },
 ];
 
 function PasswordChangeForm() {
@@ -47,7 +62,7 @@ function PasswordChangeForm() {
 
   return (
     <form className="my-page-password-fields" onChange={handleChange} onSubmit={handleSubmit}>
-      {passwordFields.map(({name, label, autoComplete}) => {
+      {passwordFields.map(({name, label, autoComplete, hint}) => {
         const id = `my-page-${name}`;
         const error = errors[name];
 
@@ -60,8 +75,9 @@ function PasswordChangeForm() {
               type="password"
               autoComplete={autoComplete}
               aria-invalid={Boolean(error)}
-              aria-describedby={error ? `${id}-error` : undefined}
+              aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
             />
+            <span className="my-page-password-hint" id={`${id}-hint`} role="tooltip">{hint}</span>
             {error && <p className="my-page-password-error" id={`${id}-error`} role="alert">{error}</p>}
           </div>
         );

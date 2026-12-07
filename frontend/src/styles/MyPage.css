@@ -94,6 +94,7 @@
 }
 
 .my-page-password-field {
+  position: relative;
   display: grid;
   gap: 6px;
 }
@@ -115,6 +116,37 @@
 
 .my-page-password-fields input[aria-invalid="true"] {
   border-color: #a12828;
+}
+
+.my-page-password-hint {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: #243d32;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  visibility: hidden;
+}
+
+.my-page-password-hint::after {
+  position: absolute;
+  top: 100%;
+  left: 14px;
+  border: 6px solid transparent;
+  border-top-color: #243d32;
+  content: "";
+}
+
+.my-page-password-field:hover .my-page-password-hint,
+.my-page-password-field:focus-within .my-page-password-hint {
+  visibility: visible;
 }
 
 .my-page-password-error,
