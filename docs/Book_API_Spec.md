@@ -57,7 +57,7 @@
 | coverThumbnailUrl | string 또는 null | 서버 저장 썸네일 경로 |
 | createdAt / updatedAt | string | UTC ISO 8601 |
 
-현재 컨트롤러는 `Book`을 직접 직렬화한다. V2 호환 응답에는 후속 DTO에서 `BOOK_LIKES`의 작품별 행 수를 `likes`로 제공한다. 회원별 `liked`의 초기 조회 계약은 확정 전이다.
+현재 컨트롤러는 `Book`을 직접 직렬화한다. 기존 프론트엔드와 호환되는 응답에는 후속 DTO에서 `BOOK_LIKES`의 작품별 행 수를 `likes`로 제공한다. 회원별 `liked`의 초기 조회 계약은 확정 전이다.
 
 ## 3. 상세 명세
 
@@ -156,9 +156,9 @@ Authorization: Bearer <JWT>
 }
 ```
 
-위는 전체 응답 중 변경되는 두 필드만 발췌한 예시다. 기존 V2 `saveCover()`는 내부적으로 `updateBook()`을 호출하므로 실제 전송에는 `updatedAt`이 추가된다. Spring Boot의 목표 계약에서 `updatedAt`은 읽기 전용이다. 과제 요구대로 엄격히 한 필드만 보내려면 `saveCover()`에서 PATCH를 직접 호출하도록 소폭 수정한다. 작품 등록 시 미리 생성한 표지는 POST에서도 수용한다.
+위는 전체 응답 중 변경되는 두 필드만 발췌한 예시다. 기존 `saveCover()`는 내부적으로 `updateBook()`을 호출하므로 실제 전송에는 `updatedAt`이 추가된다. Spring Boot의 목표 계약에서 `updatedAt`은 읽기 전용이다. 과제 요구대로 엄격히 한 필드만 보내려면 `saveCover()`에서 PATCH를 직접 호출하도록 소폭 수정한다. 작품 등록 시 미리 생성한 표지는 POST에서도 수용한다.
 
-V2 표지 저장 정책 유지: PNG/JPEG/WebP Data URL, 디코딩 후 최대 7 MiB, 이미지 픽셀 수 최대 4096×4096, 원본 PNG 및 폭 최대 320px WebP 썸네일(품질 80). Spring Boot에서 WebP 인코딩/디코딩 지원 여부와 JSON 요청 크기 제한을 별도 확인한다. DB 커밋 후 이전 파일 삭제, 실패 시 신규 파일 정리, 동시에 같은 작품을 수정하는 요청의 경쟁 상태 방지가 필요하다.
+기존 표지 저장 정책은 다음과 같다. PNG/JPEG/WebP Data URL, 디코딩 후 최대 7 MiB, 이미지 픽셀 수 최대 4096×4096, 원본 PNG 및 폭 최대 320px WebP 썸네일(품질 80). Spring Boot에서 WebP 인코딩/디코딩 지원 여부와 JSON 요청 크기 제한을 별도 확인한다. DB 커밋 후 이전 파일 삭제, 실패 시 신규 파일 정리, 동시에 같은 작품을 수정하는 요청의 경쟁 상태 방지가 필요하다.
 
 ### BOOK-05 — DELETE /books/{id}
 
@@ -183,7 +183,7 @@ V2 표지 저장 정책 유지: PNG/JPEG/WebP Data URL, 디코딩 후 최대 7 M
 
 PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답을 처리한다. `@Valid` 요청 검증 실패는 `message`와 필드별 `errors`를 반환하며, DB 제약 위반은 `409`와 일반 충돌 메시지를 반환한다. `401`·`403`의 인증·인가 연동은 후속 작업이다. 회원가입 필드별 오류가 필요한 경우 `{"errors":{"userId":"이미 사용 중인 아이디입니다."}}` 형식을 유지한다. 내부 스택, 해시, 토큰 등은 응답에 포함하지 않는다. 프론트 `booksApi.js`는 401/403을 `NOT_OWNER`, 404를 숫자 `404`로 변환하므로 HTTP 상태가 중요하다.
 
-## 5. UserController 인증 API와 V2 호환 API
+## 5. UserController 인증 API와 호환 API
 
 작품 CRUD 5개와 별도로, Spring Boot에서 로그인과 작품 쓰기 권한을 연동하려면 아래 인증 API를 구현한다. 기존 프론트의 `authApi.js`가 호출하는 `/auth` 경로와 응답 구조를 유지한다.
 
@@ -194,6 +194,10 @@ PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답
 | USER-01 | POST | `/auth/signup` | 공개 | 201, `{message}` | `signup(userId, password)` |
 | USER-02 | POST | `/auth/login` | 공개 | 200, `{token}` | `login(userId, password)` |
 | USER-03 | GET | `/auth/me` | Bearer JWT 필수 | 200, `{user:{userId,role}}` | `getMe(token)` |
+| USER-04 | GET | `/auth/user-id-availability?userId={userId}` | 공개 | 200, `{available}` | 구현 예정 |
+| USER-05 | PATCH | `/auth/me/password` | Bearer JWT 필수 | 204 No Content | 구현 예정 |
+| USER-06 | DELETE | `/auth/me` | Bearer JWT 필수 | 204 No Content | 구현 예정 |
+| USER-07 | POST | `/auth/logout` | Bearer JWT 필수 | 204 No Content | 구현 예정 |
 
 `UserController`에는 `@RequestMapping("/auth")`를 두고, 각각 `@PostMapping("/signup")`, `@PostMapping("/login")`, `@GetMapping("/me")`으로 매핑한다. POST 요청은 `Content-Type: application/json`을 사용한다.
 
@@ -218,20 +222,49 @@ PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답
 - 성공 `200 OK` 예시 — `{"user":{"userId":"writer01","role":"user"}}`
 - 토큰 누락·만료·검증 실패 또는 회원이 존재하지 않으면 `401 Unauthorized`와 `{"message":"로그인이 필요합니다."}`를 반환한다.
 
-V2 토큰은 HS256, 유효 기간 1시간, `sub`는 로그인 아이디다. 기존 토큰과 호환되지 않으면 재로그인하도록 안내한다. 인증 응답에 비밀번호와 해시를 포함하지 않으며, 공통 서버 오류는 4절의 `500` 형식을 따른다.
+기존 서버의 토큰은 HS256, 유효 기간 1시간, `sub`는 로그인 아이디다. 기존 토큰과 호환되지 않으면 재로그인하도록 안내한다. 인증 응답에 비밀번호와 해시를 포함하지 않으며, 공통 서버 오류는 4절의 `500` 형식을 따른다.
 
-### 기타 V2 호환 API
+USER-04~07은 추가 구현을 위한 목표 계약이다. 아래에서 `204 No Content`는 본문 없이 반환한다.
 
-V2 표지 조회 호환을 위해 다음 요청을 구현한다.
+#### USER-04 — GET /auth/user-id-availability
+
+- 요청 예시 `GET /auth/user-id-availability?userId=writer01`. 본문과 인증은 필요하지 않다.
+- `userId`는 필수이며 영문·숫자·밑줄 2~15자를 허용한다. 생략하거나 형식이 잘못되면 `400 Bad Request`를 반환한다.
+- 성공 `200 OK`의 `{"available":true}`는 조회 시점에 사용 가능한 아이디이며, `{"available":false}`는 이미 사용 중인 아이디다.
+- 확인 이후 다른 요청이 같은 아이디로 가입할 수 있다. 회원가입 API는 DB 제약을 기준으로 중복 시 `409 Conflict`를 반환한다.
+
+#### USER-05 — PATCH /auth/me/password
+
+- `Authorization: Bearer <JWT>`와 JSON 본문이 필요하다. 회원은 토큰으로 식별한다.
+- 요청 예시 `{"currentPassword":"Current1!","newPassword":"Updated2!"}`. 두 필드는 필수이며 신규 비밀번호에는 회원가입의 비밀번호 규칙을 적용한다.
+- 현재 비밀번호를 검증한 뒤 신규 비밀번호를 해시로 저장한다. 성공 시 기존 토큰을 무효화하고 `204 No Content`를 반환한다. 프론트는 저장한 토큰을 지우고 다시 로그인하도록 안내한다.
+- 본문 검증 실패 또는 현재 비밀번호 불일치는 `400 Bad Request`와 해당 필드의 `errors`를 반환한다. 토큰이 없거나 유효하지 않으면 `401 Unauthorized`를 반환한다.
+
+#### USER-06 — DELETE /auth/me
+
+- `Authorization: Bearer <JWT>`가 필요하다. 본문 없이 토큰으로 식별한 본인 계정을 탈퇴 처리한다.
+- 소유한 작품이 있으면 `409 Conflict`와 `{"message":"탈퇴하려면 소유한 작품을 먼저 삭제해 주세요."}`를 반환한다.
+- 소유 작품이 없으면 해당 회원의 `BOOK_LIKES` 행과 회원을 같은 트랜잭션에서 삭제한다. 성공하면 기존 토큰을 사용할 수 없으며 `204 No Content`를 반환한다. 프론트는 저장한 토큰을 지운다.
+- 토큰이 없거나 유효하지 않으면 `401 Unauthorized`를 반환한다.
+
+#### USER-07 — POST /auth/logout
+
+- `Authorization: Bearer <JWT>`가 필요하며 요청 본문은 없다.
+- 서버는 요청에 사용된 토큰을 만료 시각까지 재사용할 수 없도록 처리하고 `204 No Content`를 반환한다. 프론트는 저장한 토큰과 로그인 상태를 지운다.
+- 토큰이 없거나 만료됐거나 이미 무효화됐으면 `401 Unauthorized`를 반환한다. 프론트는 이 경우에도 남아 있는 토큰을 지운다.
+
+### 기타 호환 API
+
+기존 표지 조회 호환을 위해 다음 요청을 구현한다.
 
 | Method | Endpoint | 요청 | 성공 응답 | 권한 |
 |---|---|---|---|---|
 | GET | `/covers/{uuid}/original.png` | 없음 | 200, image/png | 공개 |
 | GET | `/covers/{uuid}/thumbnail.webp` | 없음 | 200, image/webp | 공개 |
 
-- 전환 참고로 V2 json-server의 좋아요는 공개 누적 증가 방식이다. Spring Boot의 회원별 토글로 전환할 때 프론트에 JWT와 변경된 응답 처리도 연결한다.
+- 전환 참고로 기존 json-server의 좋아요는 공개 누적 증가 방식이다. Spring Boot의 회원별 토글로 전환할 때 프론트에 JWT와 변경된 응답 처리도 연결한다.
 - 표지 파일 경로 검증 및 공개 읽기 제한, CORS, 캐시 헤더 고려. `/users`, `/db` 공개 API는 만들지 않는다.
-- V2 서버가 지원하는 PUT은 현재 프론트가 사용하지 않아 필수 범위에서 제외한다. AI 생성/작품 분석 자체를 서버로 이전하는 API는 이번 5개 설계 범위 밖이다. 실제 배포 시 OpenAI 키는 서버에 보관한다.
+- 기존 서버가 지원하는 PUT은 현재 프론트가 사용하지 않아 필수 범위에서 제외한다. AI 생성/작품 분석 자체를 서버로 이전하는 API는 이번 5개 설계 범위 밖이다. 실제 배포 시 OpenAI 키는 서버에 보관한다.
 
 ### 회원별 좋아요 토글 (설계 초안)
 
@@ -261,7 +294,7 @@ PR #32에 Book·User·BookLike 엔티티와 Repository가 추가됐다. 저장 �
 
 ```mermaid
 flowchart LR
-    A[React V2] --> B[booksApi / client.js]
+    A[React] --> B[booksApi / client.js]
     B --> C[Spring Boot Controller]
     C --> D[Service / 인증 및 권한]
     D --> E[JPA Repository]
@@ -291,6 +324,10 @@ flowchart LR
 - [ ] DELETE는 본문 없이 `204 No Content`를 반환하며, 프론트는 JSON 파싱 없이 목록에서 해당 작품을 제거한다.
 - [ ] 회원가입 성공은 201이며, 입력 오류와 중복 아이디는 각각 400·409와 필드별 `errors`를 반환한다.
 - [ ] 로그인 토큰으로 내 정보를 조회할 수 있고, 잘못된 로그인 및 누락·만료된 토큰은 401이다.
+- [ ] 아이디 중복확인에서 사용 가능·이미 사용 중·형식 오류를 검증한다.
+- [ ] 비밀번호 변경 후 새 비밀번호로 로그인할 수 있고, 이전 비밀번호와 기존 토큰은 사용할 수 없다.
+- [ ] 소유 작품이 있는 회원의 탈퇴는 409이며, 탈퇴 성공 시 회원의 좋아요가 삭제되고 기존 토큰은 사용할 수 없다.
+- [ ] 로그아웃이 204를 반환하며, 로그아웃에 사용한 토큰으로 보호된 API를 호출하면 401이다.
 - [ ] 표지 원본/썸네일 접근이 정상이다.
 - [ ] 회원별 토글 연동 후 인증, 반복 등록·취소, 동시 요청, `liked`와 `likes` 일치 여부를 확인한다. 작품 삭제 시 관련 좋아요도 삭제된다.
 - [ ] CORS 및 배포 환경 변수, 오류 응답을 검증한다.
