@@ -32,6 +32,13 @@ public interface BookLikeRepository extends JpaRepository<BookLike, Long> {
 
         Long getLikeCount();
     }
+    // findLikedBookIds: 로그인 회원이 목록 중 좋아요를 누른 작품 ID 를 한 번에 조회
+    @Query("""
+            select bookLike.book.id
+            from BookLike bookLike
+            where bookLike.user.userId = :userId and bookLike.book.id in :bookIds
+            """)
+    List<Long> findLikedBookIds(@Param("userId") String userId, @Param("bookIds") Collection<Long> bookIds);
 
     void deleteByUser_UserId(String userId); // 회원탈퇴용
 }
