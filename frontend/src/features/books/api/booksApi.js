@@ -86,38 +86,32 @@ export async function createBook({ title, author, description = '', content }, t
 }
 
 /**
- * 바뀐 필드만 수정하고 updatedAt 을 갱신합니다    
- * (서버가 토큰으로 주인 확인, 아니면 NOT_OWNER 에러)
+ * 바뀐 필드만 보내고 서버가 관리하는 수정 시각을 응답으로 받습니다.
  * @param {number} id
  * @param {BookChanges} changes
  * @param {string | null} token  로그인 토큰
  * @returns {Promise<BookView>}
  */
 export async function updateBook(id, changes, token) {
-  // PATCH /books/:id : 바뀐 필드 + 수정 시각
-  const saved = await request(`/books/${id}`, {
+  return request(`/books/${id}`, {
     method: 'PATCH',
     token,
-    body: { ...changes, updatedAt: new Date().toISOString() },
+    expectedStatus: 200,
+    body: changes,
   });
-
-  // 수정된 도서 전체 (passwordHash 는 서버가 뺌)
-  return saved;
 }
 
 /**
- * AI 가 만든 표지 (Data URL) 를 저장합니다 (주인만)
+ * AI가 만든 표지를 저장하거나 null로 제거합니다.
  * @param {number} id
- * @param {string} coverImageUrl  `data:image/png;base64,...`
+ * @param {string | null} coverImageUrl
  * @param {string | null} token  로그인 토큰
  * @returns {Promise<BookView>}
  */
 export async function saveCover(id, coverImageUrl, token) {
-  // 이미지 Data URL 이 아니면 서버에 보내지 않음
-  if (!isImageDataUrl(coverImageUrl)) {
+  if (coverImageUrl !== null && !isImageDataUrl(coverImageUrl)) {
     throw new Error('표지 이미지 형식이 올바르지 않습니다', { cause: 'INVALID_IMAGE' });
   }
-  // 표지 재생성도 같은 PATCH (coverImageUrl + updatedAt)
   return updateBook(id, { coverImageUrl }, token);
 }
 
