@@ -153,95 +153,82 @@ function BookEditForm({book, editBook}) {
     content: form.content,
   };
 
+  const getFieldProps = (name) => ({
+    id: name,
+    name,
+    value: form[name],
+    onChange: handleChange,
+  });
+
   return (
     <>
       <Header />
 
       <main className="book-create-page">
-        <div className="book-create-layout">
-          <section className="book-create-left">
+        <div className="book-edit-layout">
+          <form className="book-edit-form" onSubmit={handleSubmit}>
             <h1>작품 수정</h1>
+            <div className="book-create-layout">
+              <section>
+                <h2>작품 정보</h2>
+                <div className="book-create-info">
+                  <div className="book-create-field">
+                    <label htmlFor="title">작품 제목</label>
+                    <input {...getFieldProps("title")} />
+                  </div>
 
-            <div className="book-create-info">
-              <div className="book-create-field">
-                <label htmlFor="title">작품 제목</label>
-                <input
-                  id="title"
-                  name="title"
-                  value={form.title}
-                  onChange={handleChange}
-                />
-              </div>
+                  <div className="book-create-field">
+                    <label htmlFor="author">작가명</label>
+                    <input {...getFieldProps("author")} />
+                  </div>
 
-              <div className="book-create-field">
-                <label htmlFor="author">작가명</label>
-                <input
-                  id="author"
-                  name="author"
-                  value={form.author}
-                  onChange={handleChange}
-                />
-              </div>
+                  <div className="book-create-field book-create-description">
+                    <label htmlFor="description">작품 소개</label>
+                    <textarea {...getFieldProps("description")} />
+                  </div>
+                </div>
+              </section>
 
-              <div className="book-create-field book-create-description">
-                <label htmlFor="description">작품 소개</label>
-                <textarea
-                  id="description"
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                />
-              </div>
+              <section>
+                <h2><label htmlFor="content">작품 내용</label></h2>
+                <textarea className="book-create-content" {...getFieldProps("content")} />
+                <p className="book-create-count">글자수 {countChars(form.content)}자</p>
+              </section>
             </div>
-          </section>
 
-          <section className="book-create-right">
-            <h2>작품 내용</h2>
+            <div className="book-edit-form-actions">
+              <button type="submit" className="book-create-submit" disabled={submitting}>
+                {submitting ? "수정 중..." : "작품 수정 완료"}
+              </button>
+            </div>
+          </form>
 
-            <textarea
-              className="book-create-content"
-              name="content"
-              value={form.content}
-              onChange={handleChange}
-            />
+          <div className="book-edit-ai-tools">
+            <div>
+              <section className="book-create-cover-preview">
+                <h2>현재 적용된 표지</h2>
+                {coverImageUrl ? (
+                  <CoverImage
+                    sources={[coverImageUrl]}
+                    alt={`${form.title} 표지`}
+                    className="book-create-cover-image"
+                    fallback={<p>표지를 불러오지 못했습니다.</p>}
+                  />
+                ) : <p>적용된 표지가 없습니다.</p>}
+              </section>
+              <section className="book-create-ai-section">
+                <h2>AI 표지 생성</h2>
 
-            <p className="book-create-count">글자수 {countChars(form.content)}자</p>
+                <BookCoverGenerator book={aiBook} onSave={handleSaveCover} />
+              </section>
+            </div>
 
-            {/* 기존 표지 또는 새로 선택한 AI 표지 */}
-            {coverImageUrl && (
-              <div className="book-create-cover-preview">
-                <h3>현재 적용된 표지</h3>
-                <CoverImage
-                  sources={[coverImageUrl]}
-                  alt={`${form.title} 표지`}
-                  className="book-create-cover-image"
-                  fallback={<p>표지를 불러오지 못했습니다.</p>}
-                />
-              </div>
-            )}
-
-            {/* 1. 전문 기반 AI 표지 생성 */}
-            <section className="book-create-ai-section">
-              <h2>AI 표지 생성</h2>
-
-              <BookCoverGenerator book={aiBook} onSave={handleSaveCover} />
-            </section>
-
-            {/* 2. AI 작품 분석 + 장르·요약 기반 표지 생성 */}
             <section className="book-create-ai-section">
               <h2>AI 작품 분석</h2>
 
               <BookAnalysis book={aiBook} onSaveCover={handleSaveCover} />
             </section>
-
-            <button
-              type="button"
-              className="book-create-submit"
-              onClick={handleSubmit}
-              disabled={submitting}>
-              {submitting ? "수정 중..." : "수정 완료"}
-            </button>
-          </section>
+          </div>
         </div>
       </main>
 

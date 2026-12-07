@@ -16,9 +16,11 @@
   margin: 0 auto;
 }
 
-/* 왼쪽 / 오른쪽 카드 */
+/* 편집 카드 */
 .book-create-left,
-.book-create-right {
+.book-create-right,
+.book-edit-form,
+.book-edit-ai-tools {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -30,7 +32,8 @@
 }
 
 /* ===== 왼쪽: 작품 정보 ===== */
-.book-create-left h1 {
+.book-create-left h1,
+.book-edit-form h1 {
   margin: 0 0 28px;
   color: #111;
   font-size: 28px;
@@ -123,7 +126,8 @@
 }
 
 /* ===== 오른쪽: 작품 내용 ===== */
-.book-create-right h2 {
+.book-create-right h2,
+.book-edit-form h2 {
   margin: 0 0 20px;
   color: #111;
   font-size: 24px;
@@ -146,12 +150,30 @@
   text-align: right;
 }
 
-/* AI 섹션 공통 (AI 표지 생성 / AI 작품 분석) */
-.book-create-right .book-create-ai-section {
-  margin-top: 36px;
+.book-edit-layout {
+  display: grid;
+  gap: 28px;
+  max-width: 1360px;
+  margin: 0 auto;
 }
 
-.book-create-right .book-create-ai-section h2 {
+.book-edit-form-actions {
+  margin-top: 28px;
+}
+
+.book-edit-form-actions .book-create-submit {
+  margin-top: 0;
+}
+
+/* AI 섹션 공통 (AI 표지 생성 / AI 작품 분석) */
+.book-edit-ai-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 28px;
+}
+
+.book-create-ai-section h2 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -162,7 +184,7 @@
   letter-spacing: 0;
 }
 
-.book-create-right .book-create-ai-section h2::before {
+.book-create-ai-section h2::before {
   content: "";
   width: 4px;
   height: 18px;
@@ -312,10 +334,10 @@
 
 /* BookEdit에서 쓰는 '현재 적용된 표지' */
 .book-create-cover-preview {
-  margin-top: 32px;
+  margin-bottom: 28px;
 }
 
-.book-create-cover-preview h3 {
+.book-create-cover-preview h2 {
   margin: 0 0 12px;
   color: #111;
   font-size: 18px;
@@ -347,13 +369,20 @@
     padding: 28px 20px 60px;
   }
 
-  .book-create-layout {
+  .book-create-layout,
+  .book-edit-ai-tools {
     grid-template-columns: 1fr;
     gap: 20px;
   }
 
+  .book-edit-layout {
+    gap: 20px;
+  }
+
   .book-create-left,
-  .book-create-right {
+  .book-create-right,
+  .book-edit-form,
+  .book-edit-ai-tools {
     padding: 26px 22px;
   }
 }
@@ -363,11 +392,13 @@
     padding: 20px 12px 48px;
   }
 
-  .book-create-left h1 {
+  .book-create-left h1,
+  .book-edit-form h1 {
     font-size: 24px;
   }
 
-  .book-create-right h2 {
+  .book-create-right h2,
+  .book-edit-form h2 {
     font-size: 22px;
   }
 
