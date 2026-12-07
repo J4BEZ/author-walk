@@ -3,7 +3,7 @@ import { request } from '#src/api/client.js';
 
 export async function checkUserIdAvailability(userId) {
   const query = new URLSearchParams({ userId });
-  const result = await request(`/auth/user-id-availability?${query}`, { expectedStatus: 200 });
+  const result = await request(`/auth/userIdAvailability?${query}`, { expectedStatus: 200 });
   if (typeof result?.available !== 'boolean') {
     throw new Error('아이디 중복 확인 응답을 읽을 수 없습니다.');
   }
