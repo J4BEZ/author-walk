@@ -8,7 +8,7 @@
 | --- | --- |
 | 언어 | Java 17 |
 | 프레임워크 | Spring Boot 4.2 (Spring MVC, Spring Data JPA, Validation) |
-| DB | H2 (메모리) |
+| DB | H2 (로컬, 메모리) / PostgreSQL (배포, `postgres` 프로필) |
 | 기타 | Lombok, DevTools, Gradle |
 
 ## 실행하기
@@ -29,6 +29,48 @@ cd backend
 | `http://localhost:8080/h2-console` | H2 콘솔 (JDBC URL 은 `application.yaml` 의 `spring.datasource.url`) |
 
 화면과 함께 확인하려면 `frontend/.env` 의 `VITE_API_URL` 을 `http://localhost:8080` 으로 바꿉니다.
+
+## 환경 변수
+
+설정하지 않아도 로컬에서는 기본값으로 실행됩니다. <br>
+값을 바꾸고 싶을 때만 `backend/.env.example` 을 복사해 `backend/.env` 를 만듭니다.
+
+
+- Linux 혹은 MacOS
+    ```bash
+    cd backend
+    cp .env.example .env
+    ```
+
+- 윈도우
+    ```powershell
+    cd backend
+    Copy-Item .env.example .env
+    ```
+
+| 이름 | 기본값 | 설명 |
+| --- | --- | --- |
+| `PORT` | `8080` | 서버 포트 |
+| `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | CORS 허용 주소, 여러 개면 쉼표로 구분 |
+| `COVERS_DIR` | `./covers` | 표지 저장 폴더 (서버를 실행한 폴더 기준) |
+| `SPRING_DATASOURCE_URL` | 없음 | PostgreSQL 주소 (`postgres` 프로필에서만 사용) |
+| `SPRING_DATASOURCE_USERNAME` | 없음 | PostgreSQL 사용자 |
+| `SPRING_DATASOURCE_PASSWORD` | 없음 | PostgreSQL 비밀번호 |
+| `JWT_SECRET` | 없음 | 로그인 토큰 서명 키, 32바이트 이상의 랜덤 문자열 (인증 기능 머지 뒤 적용) |
+
+
+- `.env` 는 **서버를 실행한 폴더**에서 읽습니다.   
+터미널이면 `backend/`, IntelliJ 는 실행 설정의 Working directory 입니다
+- `JWT_SECRET` 은 아래 명령으로 만든 값을 사용할 수 있습니다.
+    ```bash
+    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+    ```
+
+- Spring 은 `.env` 를 Java properties 규칙으로 읽습니다.
+값에 `"따옴표"`를 붙이지 않고, 경로는 `\` 대신 `/` 로 씁니다
+- 사용하지 않는 값은 `# 주석 처리`를 진행합니다.
+- Railway 에서는 `.env` 대신 Variables 에 등록합니다.
+
 
 ## 패키지 구조
 

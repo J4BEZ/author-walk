@@ -50,4 +50,5 @@ cd backend
 | [backend/README.md](backend/README.md) | 서버 실행, 패키지 구조, 엔드포인트 |
 | [frontend/docs/STRUCTURE.md](frontend/docs/STRUCTURE.md) | 프론트엔드 폴더 구조와 import 규칙 |
 | [frontend/docs/API.md](frontend/docs/API.md) | 화면별 요청과 응답 (json-server 기준) |
-| `docs/` | ERD, API 정의서 (작성 예정) |
+| [backend/README.md](backend/README.md) | 서버 실행, 환경 변수, 패키지 구조, 엔드포인트 |
+| `docs/` | ERD, API 정의서        |

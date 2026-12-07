@@ -1,12 +1,15 @@
 # 서버 설정
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
     name: bookapp
   profiles:
     default: local
+  config:
+    # 서버를 실행한 폴더의 .env 를 읽음 (없으면 건너뜀)
+    import: optional:file:.env[.properties]
   sql:
     init:
       encoding: UTF-8
@@ -17,12 +20,11 @@ app:
 
   # app.cors.allowed-origins 으로 꺼내서 확인할 용도
   cors:
-    # 환경변수가 있다면 CORS_ALLOWED_ORIGINS 로, 없으면 기본 5173 포트(react:vite)로
+    # 환경변수가 있다면 APP_CORS_ALLOWED_ORIGINS 로, 없으면 기본 5173 포트(react:vite)로
     # vercel 배포 할때는 `https://author-walk.vercel.app,https://author-walk-*-<팀이름>.vercel.app` 처럼
     # 배포시 정해진 이름을 넣으면 CORS 허용 가능
 
-    # .env 파일 읽게하는건 향후 추가할 예정
-    allowed-origins:  ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins:  ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 
 
@@ -54,6 +56,10 @@ spring:
   config:
     activate:
       on-profile: postgres
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
