@@ -141,7 +141,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(ApiErrorResponse.of(
                         e.getMessage(),
-                        Map.of("userId", "이미 사용중인 아이디 입니다.")));
+                        Map.of("userId", "이미 사용 중인 아이디입니다.")));
     }
 
     /**
