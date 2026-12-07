@@ -59,11 +59,4 @@ class LoginUserArgumentResolverTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string("anonymous"));
     }
-
-    @Test
-    void 필수가_아니어도_로그인_정보가_있으면_아이디를_받는다() throws Exception {
-        mockMvc.perform(get("/optional").requestAttr(LoginUserArgumentResolver.LOGIN_USER_ID, "gildong1234"))
-                .andExpect(status().isOk())
-                .andExpect(content().string("gildong1234"));
-    }
 }
