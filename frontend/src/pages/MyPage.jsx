@@ -1,8 +1,76 @@
+import {useState} from "react";
 import {Navigate} from "react-router-dom";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
+import {validatePassword} from "../utils/validation/users.js";
 import "../styles/MyPage.css";
+
+const passwordFields = [
+  {name: "currentPassword", label: "현재 비밀번호", autoComplete: "current-password"},
+  {name: "newPassword", label: "새 비밀번호", autoComplete: "new-password"},
+  {name: "confirmPassword", label: "새 비밀번호 확인", autoComplete: "new-password"},
+];
+
+function PasswordChangeForm() {
+  const [errors, setErrors] = useState({});
+  const [verified, setVerified] = useState(false);
+
+  function handleChange(e) {
+    const {name} = e.target;
+    setErrors((previous) => ({
+      ...previous,
+      [name]: undefined,
+      ...(name === "newPassword" && {confirmPassword: undefined}),
+    }));
+    setVerified(false);
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const values = new FormData(e.currentTarget);
+    const fieldErrors = {};
+
+    for (const {name} of passwordFields) {
+      const message = validatePassword(String(values.get(name) ?? ""));
+      if (message) fieldErrors[name] = message;
+    }
+
+    if (!fieldErrors.newPassword && !fieldErrors.confirmPassword &&
+        values.get("newPassword") !== values.get("confirmPassword")) {
+      fieldErrors.confirmPassword = "새 비밀번호가 일치하지 않습니다.";
+    }
+
+    setErrors(fieldErrors);
+    setVerified(Object.keys(fieldErrors).length === 0);
+  }
+
+  return (
+    <form className="my-page-password-fields" onChange={handleChange} onSubmit={handleSubmit}>
+      {passwordFields.map(({name, label, autoComplete}) => {
+        const id = `my-page-${name}`;
+        const error = errors[name];
+
+        return (
+          <div className="my-page-password-field" key={name}>
+            <label htmlFor={id}>{label}</label>
+            <input
+              id={id}
+              name={name}
+              type="password"
+              autoComplete={autoComplete}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? `${id}-error` : undefined}
+            />
+            {error && <p className="my-page-password-error" id={`${id}-error`} role="alert">{error}</p>}
+          </div>
+        );
+      })}
+      <button className="my-page-button" type="submit">입력 확인</button>
+      {verified && <p className="my-page-password-status" role="status">입력한 비밀번호 형식이 맞아요.</p>}
+    </form>
+  );
+}
 
 function MyPage() {
   const {user, checking} = useAuth();
@@ -31,23 +99,7 @@ function MyPage() {
                     <span>비밀번호</span>
                     <span className="my-page-password-toggle">비밀번호 수정</span>
                   </summary>
-                  <div className="my-page-password-fields">
-                    <label htmlFor="my-page-current-password">현재 비밀번호</label>
-                    <div className="my-page-password-check">
-                      <input id="my-page-current-password" type="password" autoComplete="current-password" />
-                      <button className="my-page-button" type="button" disabled>확인</button>
-                    </div>
-
-                    <fieldset disabled>
-                      <legend>새 비밀번호 설정</legend>
-                      <p>현재 비밀번호를 확인한 뒤 새 비밀번호를 입력할 수 있어요.</p>
-                      <label htmlFor="my-page-new-password">새 비밀번호</label>
-                      <input id="my-page-new-password" type="password" autoComplete="new-password" />
-                      <label htmlFor="my-page-confirm-password">새 비밀번호 확인</label>
-                      <input id="my-page-confirm-password" type="password" autoComplete="new-password" />
-                      <button className="my-page-button" type="button">변경하기</button>
-                    </fieldset>
-                  </div>
+                  <PasswordChangeForm />
                 </details>
               </section>
 

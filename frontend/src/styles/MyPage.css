@@ -87,24 +87,18 @@
   transform: rotate(225deg);
 }
 
-.my-page-password-fields,
-.my-page-password-fields fieldset {
-  display: grid;
-  gap: 10px;
-}
-
 .my-page-password-fields {
+  display: grid;
+  gap: 16px;
   margin-top: 20px;
 }
 
-.my-page-password-check {
+.my-page-password-field {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: 6px;
 }
 
-.my-page-password-fields label,
-.my-page-password-fields legend {
+.my-page-password-field label {
   font-size: 14px;
   font-weight: 600;
 }
@@ -119,23 +113,27 @@
   font: inherit;
 }
 
-.my-page-password-fields fieldset {
-  min-inline-size: 0;
-  margin: 8px 0 0;
-  padding: 12px;
-  border: 1px solid #e2eae4;
-  border-radius: 8px;
-  background-color: #f7faf8;
+.my-page-password-fields input[aria-invalid="true"] {
+  border-color: #a12828;
 }
 
-.my-page-password-fields fieldset p {
-  margin: 0 0 4px;
-  color: #526b56;
+.my-page-password-error,
+.my-page-password-status {
+  margin: 0;
   font-size: 14px;
 }
 
-.my-page-password-fields fieldset button {
+.my-page-password-error {
+  color: #a12828;
+}
+
+.my-page-password-status {
+  color: #286346;
+}
+
+.my-page-password-fields > .my-page-button {
   justify-self: start;
+  cursor: pointer;
 }
 
 .my-page-button {
