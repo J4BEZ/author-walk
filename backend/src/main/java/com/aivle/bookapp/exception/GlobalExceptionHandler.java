@@ -1,7 +1,7 @@
 package com.aivle.bookapp.exception;
 
-
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -9,11 +9,13 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -94,6 +96,38 @@ public class GlobalExceptionHandler {
                 // 변환 내부 메시지가 그대로 드러나서 보안상 좋지 않아요
                 // e.getName()을 통해 매개변수 이름을 대신 보여주도록 합니다.
                 .body(ApiErrorResponse.of("잘못된 요청 값입니다: " + e.getName()));
+    }
+
+    /**
+     * 경로나 쿼리 값의 검증 ({@code @RequestParam @Pattern} 등) 에 실패한 요청을 400으로 반환합니다. (API 명세의 USER-04)
+     * <p>
+     * {@code @Valid} 요청 본문 검증과 같은 모양으로, 매개변수마다 첫 메시지 하나를 {@code errors} 에 담습니다.
+     *
+     * @param e 매개변수 검증 오류 (예 : {@code /auth/userIdAvailability?userId=a!})
+     * @return 400 과 매개변수별 에러 ({@code errors})
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodValidation(HandlerMethodValidationException e){
+
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        // 검증에 실패한 매개변수마다 (예 : userId)
+        for (ParameterValidationResult result : e.getParameterValidationResults()) {
+            String name = result.getMethodParameter().getParameterName();
+
+            // 그 매개변수의 첫 에러 메시지만 담기
+            for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                errors.putIfAbsent(name, error.getDefaultMessage());
+            }
+        }
+
+        String msg = errors.isEmpty()
+                ? "입력값을 확인해 주세요."          // errors Map이 비었을 경우에는 기본 에러 문장
+                : errors.values().iterator().next(); // errors Map에 등록된 가장 첫 번째 에러 문장
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(msg, errors));
     }
 
     /**

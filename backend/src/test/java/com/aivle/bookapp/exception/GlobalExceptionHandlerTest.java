@@ -1,11 +1,15 @@
 package com.aivle.bookapp.exception;
 
+import jakarta.validation.constraints.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -37,6 +41,15 @@ class GlobalExceptionHandlerTest {
         void passwordMismatch() {
             throw new PasswordMismatchException();
         }
+
+        // USER-04 와 같은 모양의 쿼리 값 검증
+        @GetMapping("/user-id")
+        Map<String, Boolean> userId(
+                @RequestParam
+                @Pattern(regexp = "[A-Za-z0-9_]{2,15}", message = "아이디는 영문, 숫자, 밑줄로 2~15자여야 합니다.")
+                String userId) {
+            return Map.of("available", true);
+        }
     }
 
     // 스프링 전체를 띄우지 않고 컨트롤러 + 핸들러만 연결
@@ -52,6 +65,14 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("현재 비밀번호가 일치하지 않습니다."))
                 .andExpect(jsonPath("$.errors.currentPassword").value("현재 비밀번호가 일치하지 않습니다."));
+    }
+
+    @Test
+    void 쿼리_값_형식이_틀리면_400과_매개변수_에러를_반환한다() throws Exception {
+        mockMvc.perform(get("/user-id").param("userId", "a!"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("아이디는 영문, 숫자, 밑줄로 2~15자여야 합니다."))
+                .andExpect(jsonPath("$.errors.userId").value("아이디는 영문, 숫자, 밑줄로 2~15자여야 합니다."));
     }
 
     // 401
