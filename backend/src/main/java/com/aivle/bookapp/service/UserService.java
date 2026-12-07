@@ -49,28 +49,44 @@ public class UserService {
 
 
     // USER-02. 로그인 (POST /auth/login)
-    public User login(String userId, String password) {
+    public String login(String userId, String password) {
 
-        // 회원 아이디 기반 회원 조회
+        User user = authenticate(userId, password);
+
+        // TODO: 인증 성공 후 JWT 발급 로직 연동
+        throw new UnsupportedOperationException("JWT 발급 구현 예정");
+    }
+
+    // 로그인 회원 및 비밀번호 검증
+    public User authenticate(String userId, String password) {
+
+        if (userId == null || userId.isBlank()
+                || password == null || password.isBlank()) {
+            throw new LoginFailedException();
+        }
+
         User user = userRepository.findByUserId(userId)
                 .orElseThrow(LoginFailedException::new);
 
-        // 입력 비밀번호와 저장된 비밀번호 해시 비교
         if (!verifyPassword(password, user.getPasswordHash())) {
             throw new LoginFailedException();
         }
 
-        // TODO: 인증 성공 후 JWT 발급 로직 연동
         return user;
     }
 
-
     // USER-03. 현재 로그인한 회원 조회 (GET /auth/me)
-    public User getCurrentUser(String userId) {
+    public User getCurrentUser(String authorization) {
 
-        // TODO: 비밀번호 해시가 제외된 응답 DTO 연동
+        // TODO: JWT 검증 및 사용자 아이디 추출
+        // TODO: findAuthenticatedUser(userId) 호출
 
-        // 인증된 사용자 아이디 기반 회원 조회
+        throw new UnsupportedOperationException("JWT 인증 구현 예정");
+    }
+
+    // 인증된 사용자 아이디 기반 회원 조회
+    public User findAuthenticatedUser(String userId) {
+
         return userRepository.findByUserId(userId)
                 .orElseThrow(AuthenticationRequiredException::new);
     }
@@ -85,13 +101,22 @@ public class UserService {
     // USER-05. 비밀번호 변경 (PATCH /auth/me/password)
     @Transactional
     public void changePassword(
-            String userId,
+            String authorization,
             String currentPassword,
             String newPassword
     ) {
-        // 인증된 사용자 아이디 기반 회원 조회
-        User user = getCurrentUser(userId);
+        User user = getCurrentUser(authorization);
 
+        // TODO: 기존 토큰 무효화 로직 연동
+        changePassword(user, currentPassword, newPassword);
+    }
+
+    // 회원 비밀번호 변경 로직
+    public void changePassword(
+            User user,
+            String currentPassword,
+            String newPassword
+    ) {
         // 현재 비밀번호 검증
         if (!verifyPassword(currentPassword, user.getPasswordHash())) {
             throw new PasswordMismatchException();
@@ -102,14 +127,12 @@ public class UserService {
 
         // 회원 비밀번호 변경
         user.setPasswordHash(newPasswordHash);
-
-        // TODO: 기존 토큰 무효화 로직 연동
     }
 
 
     // USER-06. 회원 탈퇴 (DELETE /auth/me)
     @Transactional
-    public void withdraw(String userId) {
+    public void withdraw(String authorization) {
 
         // TODO: 인증된 사용자 아이디 기반 회원 조회
         // TODO: 회원이 소유한 작품 전체 조회
@@ -125,8 +148,11 @@ public class UserService {
 
 
     // USER-07. 로그아웃 (POST /auth/logout)
-    // TODO: 요청에 사용된 토큰 무효화 로직 연동
-    // TODO: 인증 담당자와 Service 연동 범위 협의
+    public void logout(String authorization) {
+        // TODO: JWT 검증
+        // TODO: 요청에 사용된 토큰 무효화
+        throw new UnsupportedOperationException("로그아웃 구현 예정");
+    }
 
 
     // 공통 비즈니스 로직

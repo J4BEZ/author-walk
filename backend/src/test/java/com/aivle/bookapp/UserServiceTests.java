@@ -79,7 +79,7 @@ class UserServiceTests {
 
         userService.signup(userId, PASSWORD);
 
-        User user = userService.login(userId, PASSWORD);
+        User user = userService.authenticate(userId, PASSWORD);
 
         assertThat(user.getUserId()).isEqualTo(userId);
         assertThat(user.getRole()).isEqualTo(User.Role.USER);
@@ -118,8 +118,10 @@ class UserServiceTests {
 
         userService.signup(userId, PASSWORD);
 
+        User target = userService.findByUserId(userId);
+
         userService.changePassword(
-                userId, PASSWORD, NEW_PASSWORD);
+                target, PASSWORD, NEW_PASSWORD);
 
         entityManager.flush();
         entityManager.clear();
@@ -142,9 +144,11 @@ class UserServiceTests {
 
         userService.signup(userId, PASSWORD);
 
+        User user = userService.findByUserId(userId);
+
         assertThatThrownBy(() ->
                 userService.changePassword(
-                        userId, "Wrong123!", NEW_PASSWORD))
+                        user, "Wrong123!", NEW_PASSWORD))
                 .isInstanceOf(PasswordMismatchException.class)
                 .hasMessage("현재 비밀번호가 일치하지 않습니다.");
     }
@@ -156,7 +160,7 @@ class UserServiceTests {
 
         userService.signup(userId, PASSWORD);
 
-        User user = userService.getCurrentUser(userId);
+        User user = userService.findAuthenticatedUser(userId);
 
         assertThat(user.getUserId()).isEqualTo(userId);
         assertThat(user.getRole()).isEqualTo(User.Role.USER);
