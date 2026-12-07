@@ -194,7 +194,7 @@ PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답
 | USER-01 | POST | `/auth/signup` | 공개 | 201, `{message}` | `signup(userId, password)` |
 | USER-02 | POST | `/auth/login` | 공개 | 200, `{token}` | `login(userId, password)` |
 | USER-03 | GET | `/auth/me` | Bearer JWT 필수 | 200, `{user:{userId,role}}` | `getMe(token)` |
-| USER-04 | GET | `/auth/user-id-availability?userId={userId}` | 공개 | 200, `{available}` | 구현 예정 |
+| USER-04 | GET | `/auth/userIdAvailability?userId={userId}` | 공개 | 200, `{available}` | 구현 예정 |
 | USER-05 | PATCH | `/auth/me/password` | Bearer JWT 필수 | 204 No Content | 구현 예정 |
 | USER-06 | DELETE | `/auth/me` | Bearer JWT 필수 | 204 No Content | 구현 예정 |
 | USER-07 | POST | `/auth/logout` | Bearer JWT 필수 | 204 No Content | 구현 예정 |
@@ -226,9 +226,9 @@ PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답
 
 USER-04~07은 추가 구현을 위한 목표 계약이다. 아래에서 `204 No Content`는 본문 없이 반환한다.
 
-#### USER-04 — GET /auth/user-id-availability
+#### USER-04 — GET /auth/userIdAvailability
 
-- 요청 예시 `GET /auth/user-id-availability?userId=writer01`. 본문과 인증은 필요하지 않다.
+- 요청 예시 `GET /auth/userIdAvailability?userId=writer01`. 본문과 인증은 필요하지 않다.
 - `userId`는 필수이며 영문·숫자·밑줄 2~15자를 허용한다. 생략하거나 형식이 잘못되면 `400 Bad Request`를 반환한다.
 - 성공 `200 OK`의 `{"available":true}`는 조회 시점에 사용 가능한 아이디이며, `{"available":false}`는 이미 사용 중인 아이디다.
 - 확인 이후 다른 요청이 같은 아이디로 가입할 수 있다. 회원가입 API는 DB 제약을 기준으로 중복 시 `409 Conflict`를 반환한다.
@@ -242,9 +242,9 @@ USER-04~07은 추가 구현을 위한 목표 계약이다. 아래에서 `204 No 
 
 #### USER-06 — DELETE /auth/me
 
-- `Authorization: Bearer <JWT>`가 필요하다. 본문 없이 토큰으로 식별한 본인 계정을 탈퇴 처리한다.
-- 소유한 작품이 있으면 `409 Conflict`와 `{"message":"탈퇴하려면 소유한 작품을 먼저 삭제해 주세요."}`를 반환한다.
-- 소유 작품이 없으면 해당 회원의 `BOOK_LIKES` 행과 회원을 같은 트랜잭션에서 삭제한다. 성공하면 기존 토큰을 사용할 수 없으며 `204 No Content`를 반환한다. 프론트는 저장한 토큰을 지운다.
+- `Authorization: Bearer <JWT>`가 필요하다. 요청 본문이나 별도 동의 값 없이 토큰으로 식별한 본인 계정을 탈퇴 처리한다.
+- 회원이 다른 작품에 남긴 좋아요, 회원 소유 작품, 회원 계정을 같은 DB 트랜잭션에서 삭제한다. 소유 작품이 삭제될 때 해당 작품에 달린 모든 좋아요도 FK의 연쇄 삭제로 정리된다.
+- DB 커밋이 성공하면 삭제된 작품의 관련 표지 파일을 정리한다. 탈퇴 성공 응답은 `204 No Content`이며, 기존 토큰은 무효화되고 프론트는 저장한 토큰을 지운다.
 - 토큰이 없거나 유효하지 않으면 `401 Unauthorized`를 반환한다.
 
 #### USER-07 — POST /auth/logout
@@ -288,7 +288,7 @@ PR #32에 `BookLike` 엔티티와 `BookLikeRepository`가 추가됐다. 아래 �
 |---|---|---|
 | 작품 CRUD | `BookController`에 5개 매핑이 있고, POST는 `201`, DELETE는 `204`를 반환하도록 작성되어 있다. 서비스는 등록 시 ID를 비우고 생성·수정 시각을 지정한다. PATCH는 null이 아닌 제목·작가명·소개·본문을 적용하고 수정 시각을 갱신한다. | 응답 DTO, JWT, 등록 소유자 연결, 소유자·관리자 검증, 표지 저장과 삭제를 연결한다. 현 코드에서 PATCH 표지 필드는 저장되지 않는다. |
 | 회원 | `UserService`에 아이디 조회와 중복 검증이 작성되어 있고, 회원 미존재 및 중복 예외 클래스가 있다. | 인증 컨트롤러, 비밀번호 해시 및 JWT를 연결한다. |
-| CORS | `WebConfig`가 `CORS_ALLOWED_ORIGINS`를 읽는다. 기본값은 `http://localhost:5173`이고 여러 Origin은 쉼표로 구분한다. | 배포 시 허용 Origin을 설정한다. |
+| CORS | `WebConfig`의 기본 허용 Origin은 `http://localhost:5173`이며 여러 Origin은 쉼표로 구분한다. | 배포 문서 기준 환경 변수명은 `APP_CORS_ALLOWED_ORIGINS`이다. 코드의 변수명 통일은 후속 작업으로 진행한다. |
 
 PR #32에 Book·User·BookLike 엔티티와 Repository가 추가됐다. 저장 모델은 [Book_ERD.md](Book_ERD.md)를 참고한다. HTTP 연동 검증은 후속 구현과 함께 진행한다.
 
@@ -326,7 +326,7 @@ flowchart LR
 - [ ] 로그인 토큰으로 내 정보를 조회할 수 있고, 잘못된 로그인 및 누락·만료된 토큰은 401이다.
 - [ ] 아이디 중복확인에서 사용 가능·이미 사용 중·형식 오류를 검증한다.
 - [ ] 비밀번호 변경 후 새 비밀번호로 로그인할 수 있고, 이전 비밀번호와 기존 토큰은 사용할 수 없다.
-- [ ] 소유 작품이 있는 회원의 탈퇴는 409이며, 탈퇴 성공 시 회원의 좋아요가 삭제되고 기존 토큰은 사용할 수 없다.
+- [ ] 소유 작품이 있는 회원도 별도 동의 값 없이 탈퇴할 수 있다. 성공 시 계정, 소유 작품, 삭제된 작품의 좋아요, 회원이 남긴 좋아요가 정리되고 기존 토큰은 사용할 수 없다.
 - [ ] 로그아웃이 204를 반환하며, 로그아웃에 사용한 토큰으로 보호된 API를 호출하면 401이다.
 - [ ] 표지 원본/썸네일 접근이 정상이다.
 - [ ] 회원별 토글 연동 후 인증, 반복 등록·취소, 동시 요청, `liked`와 `likes` 일치 여부를 확인한다. 작품 삭제 시 관련 좋아요도 삭제된다.
