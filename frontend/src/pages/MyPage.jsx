@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Navigate} from "react-router-dom";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
+import {changePassword} from "../features/auth/api/authApi.js";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
 import {validatePassword} from "../utils/validation/users.js";
 import "../styles/MyPage.css";
@@ -27,9 +28,10 @@ const passwordFields = [
   },
 ];
 
-function PasswordChangeForm() {
+function PasswordChangeForm({token, onReauthenticate}) {
   const [errors, setErrors] = useState({});
-  const [verified, setVerified] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     const {name} = e.target;
@@ -38,26 +40,54 @@ function PasswordChangeForm() {
       [name]: undefined,
       ...(name === "newPassword" && {confirmPassword: undefined}),
     }));
-    setVerified(false);
+    setFormError("");
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const values = new FormData(e.currentTarget);
-    const fieldErrors = {};
+    if (submitting || !token) return;
 
-    for (const {name} of passwordFields) {
-      const message = validatePassword(String(values.get(name) ?? ""));
+    const values = new FormData(e.currentTarget);
+    const currentPassword = String(values.get("currentPassword") ?? "");
+    const newPassword = String(values.get("newPassword") ?? "");
+    const confirmPassword = String(values.get("confirmPassword") ?? "");
+    const fieldErrors = {};
+    if (!currentPassword) fieldErrors.currentPassword = "현재 비밀번호를 입력해 주세요.";
+
+    for (const [name, value] of Object.entries({newPassword, confirmPassword})) {
+      const message = validatePassword(value);
       if (message) fieldErrors[name] = message;
     }
 
     if (!fieldErrors.newPassword && !fieldErrors.confirmPassword &&
-        values.get("newPassword") !== values.get("confirmPassword")) {
+        newPassword !== confirmPassword) {
       fieldErrors.confirmPassword = "새 비밀번호가 일치하지 않습니다.";
     }
 
     setErrors(fieldErrors);
-    setVerified(Object.keys(fieldErrors).length === 0);
+    setFormError("");
+    if (Object.keys(fieldErrors).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await changePassword(token, currentPassword, newPassword);
+      onReauthenticate(token, "비밀번호가 변경됐습니다. 다시 로그인해 주세요.");
+    } catch (error) {
+      const response = error instanceof Error ? error.cause : undefined;
+      if (response?.status === 401) {
+        onReauthenticate(token, "다시 로그인해 주세요.");
+        return;
+      }
+
+      const serverErrors = response?.status === 400 ? response.errors : undefined;
+      if (serverErrors?.currentPassword || serverErrors?.newPassword) {
+        setErrors({currentPassword: serverErrors.currentPassword, newPassword: serverErrors.newPassword});
+      } else {
+        setFormError("비밀번호 변경을 완료하지 못했어요. 다시 시도해 주세요.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -74,6 +104,7 @@ function PasswordChangeForm() {
               name={name}
               type="password"
               autoComplete={autoComplete}
+              disabled={submitting}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
             />
@@ -82,16 +113,23 @@ function PasswordChangeForm() {
           </div>
         );
       })}
-      <button className="my-page-button" type="submit">입력 확인</button>
-      {verified && <p className="my-page-password-status" role="status">입력한 비밀번호 형식이 맞아요.</p>}
+      {formError && <p className="my-page-password-error" role="alert">{formError}</p>}
+      <button className="my-page-button" type="submit" disabled={submitting}>
+        {submitting ? "변경 중…" : "변경하기"}
+      </button>
     </form>
   );
 }
 
 function MyPage() {
-  const {user, checking} = useAuth();
+  const {user, token, checking, clearAuth} = useAuth();
+  const [accountNotice, setAccountNotice] = useState("");
 
-  if (!checking && !user) return <Navigate to="/login" replace />;
+  function requireLogin(requestToken, notice) {
+    if (clearAuth(requestToken)) setAccountNotice(notice);
+  }
+
+  if (!checking && !user) return <Navigate to="/login" replace state={{accountNotice}} />;
 
   return (
     <>
@@ -115,7 +153,7 @@ function MyPage() {
                     <span>비밀번호</span>
                     <span className="my-page-password-toggle">비밀번호 수정</span>
                   </summary>
-                  <PasswordChangeForm />
+                  <PasswordChangeForm token={token} onReauthenticate={requireLogin} />
                 </details>
               </section>
 

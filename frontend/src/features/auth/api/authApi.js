@@ -63,6 +63,15 @@ export async function getMe(token) {
   return user;
 }
 
+export async function changePassword(token, currentPassword, newPassword) {
+  await request('/auth/me/password', {
+    method: 'PATCH',
+    token,
+    body: { currentPassword, newPassword },
+    expectedStatus: 204,
+  });
+}
+
 export async function logout(token) {
   await request('/auth/logout', {
     method: 'POST',

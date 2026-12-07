@@ -149,18 +149,10 @@
   visibility: visible;
 }
 
-.my-page-password-error,
-.my-page-password-status {
-  margin: 0;
-  font-size: 14px;
-}
-
 .my-page-password-error {
+  margin: 0;
   color: #a12828;
-}
-
-.my-page-password-status {
-  color: #286346;
+  font-size: 14px;
 }
 
 .my-page-password-fields > .my-page-button {
