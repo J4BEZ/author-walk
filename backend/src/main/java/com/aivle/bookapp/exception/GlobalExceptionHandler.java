@@ -3,6 +3,7 @@ package com.aivle.bookapp.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,7 @@ import java.util.Map;
  * <p>
  * 메서드 순서는 동작과 무관합니다. Spring 은 던져진 예외와 타입이 가장 가까운 핸들러를 고르므로,
  * {@code Exception} 핸들러는 다른 핸들러가 받지 못한 예외만 받습니다.
- * 읽기 쉽도록 상태 코드 순 (400 -> 404 -> 409 -> 500) 으로 두었습니다.
+ * 읽기 쉽도록 상태 코드 순 (400 -> 401 -> 403 -> 404 -> 409 -> 500) 으로 두었습니다.
  */
 @Slf4j
 @RestControllerAdvice
@@ -96,10 +97,39 @@ public class GlobalExceptionHandler {
     }
 
     // ---- 401 ----
-    // TODO: 인증 작업 때 추가 (JWT 누락, 만료, 잘못된 토큰 -> {"message": "로그인이 필요합니다."})
+    /**
+     * 인증 실패 (토큰 없음, 만료, 잘못된 토큰, 로그인 실패) 를 401로 반환합니다.
+     *
+     * @param e 인증에 실패했을 때 발생한 예외
+     * @return 401 과 예외 메시지 (기본값 "로그인이 필요합니다.")
+     */
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(UnauthorizedException e){
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+
+                // 401 표준 헤더 : 필요한 인증 방식
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
+
 
     // ---- 403 ----
-    // TODO: 인가 작업 때 추가 (소유자 또는 관리자가 아님 -> {"message": "권한이 없습니다."})
+    /**
+     * 로그인은 했지만 권한이 없는 요청 (작품 소유자 또는 관리자가 아님) 을 403으로 반환합니다.
+     *
+     * @param e 권한이 없는 작품을 수정, 삭제하려 할 때 발생한 예외
+     * @return 403 과 고정 메시지 ("권한이 없습니다.")
+     */
+    @ExceptionHandler({
+            BookAccessDeniedException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleForbidden(RuntimeException e){
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
+
 
     // ---- 404 ----
 
