@@ -96,15 +96,42 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("잘못된 요청 값입니다: " + e.getName()));
     }
 
+    /**
+     * 비밀번호 변경 시 현재 비밀번호가 틀린 경우를 400으로 반환합니다. (API 명세의 USER-05)
+     * <p>
+     * 프론트가 현재 비밀번호 입력 필드 아래에 보여 줄 수 있도록 {@code errors.currentPassword} 에도 담습니다.
+     *
+     * @param e 현재 비밀번호가 저장된 비밀번호와 다를 때 발생한 예외
+     * @return 400 과 현재 비밀번호 필드 에러 ({@code errors.currentPassword})
+     */
+    @ExceptionHandler(PasswordMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handlePasswordMismatch(PasswordMismatchException e){
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(
+                        e.getMessage(),
+                        Map.of("currentPassword", e.getMessage())));
+    }
+
+
+
     // ---- 401 ----
     /**
-     * 인증 실패 (토큰 없음, 만료, 잘못된 토큰, 로그인 실패) 를 401로 반환합니다.
+     * 인증 실패를 401로 반환합니다.
+     * <ul>
+     *     <li>{@link AuthenticationRequiredException} : 토큰 없음, 만료, 잘못된 토큰, 탈퇴한 회원 -> "로그인이 필요합니다."</li>
+     *     <li>{@link LoginFailedException} : 아이디 없음, 비밀번호 틀림 -> "아이디 또는 비밀번호가 맞지 않습니다."</li>
+     * </ul>
      *
      * @param e 인증에 실패했을 때 발생한 예외
-     * @return 401 과 예외 메시지 (기본값 "로그인이 필요합니다.")
+     * @return 401 과 예외 메시지
      */
-    @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<ApiErrorResponse> handleUnauthorized(UnauthorizedException e){
+    @ExceptionHandler({
+        AuthenticationRequiredException.class,
+        LoginFailedException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(RuntimeException e){
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
 

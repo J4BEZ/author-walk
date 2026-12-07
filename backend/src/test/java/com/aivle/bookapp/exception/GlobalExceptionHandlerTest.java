@@ -20,17 +20,22 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/unauthorized")
         void unauthorized() {
-            throw new UnauthorizedException();
+            throw new AuthenticationRequiredException();
         }
 
         @GetMapping("/login-failed")
         void loginFailed() {
-            throw new UnauthorizedException("아이디 또는 비밀번호가 맞지 않습니다.");
+            throw new LoginFailedException();
         }
 
         @GetMapping("/forbidden")
         void forbidden() {
             throw new BookAccessDeniedException();
+        }
+
+        @GetMapping("/password-mismatch")
+        void passwordMismatch() {
+            throw new PasswordMismatchException();
         }
     }
 
@@ -40,11 +45,18 @@ class GlobalExceptionHandlerTest {
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
+    // 400
+    @Test
+    void 현재_비밀번호가_틀리면_400과_필드_에러를_반환한다() throws Exception {
+        mockMvc.perform(get("/password-mismatch"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("현재 비밀번호가 일치하지 않습니다."))
+                .andExpect(jsonPath("$.errors.currentPassword").value("현재 비밀번호가 일치하지 않습니다."));
+    }
 
     // 401
-
     @Test
-    void 인증_실패는_401과_기본_메시지를_반환한다() throws Exception {
+    void 인증이_필요하면_401과_로그인_필요_메시지를_반환한다() throws Exception {
         mockMvc.perform(get("/unauthorized"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
@@ -53,7 +65,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void 로그인_실패는_401과_전달한_메시지를_반환한다() throws Exception {
+    void 로그인_실패는_401과_로그인_실패_메시지를_반환한다() throws Exception {
         mockMvc.perform(get("/login-failed"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("아이디 또는 비밀번호가 맞지 않습니다."));
