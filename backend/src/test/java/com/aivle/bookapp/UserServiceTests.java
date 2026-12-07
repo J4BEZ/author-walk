@@ -1,5 +1,7 @@
 package com.aivle.bookapp;
 
+import com.aivle.bookapp.auth.JwtProvider;
+import com.aivle.bookapp.auth.TokenClaims;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.service.UserService;
@@ -21,6 +23,9 @@ class UserServiceTests {
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    JwtProvider jwtProvider;
 
     @Autowired
     EntityManager entityManager;
@@ -83,6 +88,21 @@ class UserServiceTests {
 
         assertThat(user.getUserId()).isEqualTo(userId);
         assertThat(user.getRole()).isEqualTo(User.Role.USER);
+    }
+
+    // 로그인 성공 시 토큰 발급
+    @Test
+    void loginTokenTest() {
+        String userId = "loginWriter03";
+
+        userService.signup(userId, PASSWORD);
+
+        String token = userService.login(userId, PASSWORD);
+
+        // 발급한 토큰을 검증하면 회원 아이디가 나와야 함
+        assertThat(jwtProvider.verify(token))
+                .map(TokenClaims::userId)
+                .hasValue(userId);
     }
 
     // 존재하지 않는 회원 로그인 차단
