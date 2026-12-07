@@ -248,6 +248,17 @@
   line-height: 1.55;
 }
 
+.book-registration-error {
+  margin: 0;
+  color: #a32929;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.book-registration [aria-invalid="true"] {
+  border-color: #a32929;
+}
+
 .book-registration .book-create-right h2 {
   margin-bottom: 12px;
   font-size: 17px;
@@ -266,6 +277,9 @@
 .book-registration-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 18px;
 }
 

@@ -36,7 +36,6 @@
  * @property {string} author                   작성자 (필수, 화면에 보여 줄 이름)
  * @property {string} content                  본문 (필수, AI 표지 프롬프트에 사용)
  * @property {string} [description]            작품 소개 (없으면 빈 문자열로 저장)
- * @property {string | null} [coverImageUrl]   등록하면서 바로 만든 표지 Data URL (없으면 생략, null 로 저장)
  */
 
 /**
