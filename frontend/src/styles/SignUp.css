@@ -85,6 +85,28 @@
   box-shadow: 0 0 0 3px rgba(60, 154, 112, 0.12);
 }
 
+.signup-user-id-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.signup-user-id-row button {
+  padding: 0 12px;
+  border: 1px solid #a8dbb5;
+  border-radius: 10px;
+  background-color: #f2faf4;
+  color: #254d3c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signup-user-id-feedback {
+  margin: 0;
+  font-size: 13px;
+  color: #526b56;
+}
+
 .signup-error {
   margin: 0;
   font-size: 13px;
@@ -105,8 +127,14 @@
   transition: background-color 0.2s;
 }
 
-.signup-submit:hover {
+.signup-submit:hover:not(:disabled) {
   background-color: #2e805b;
+}
+
+.signup-user-id-row button:disabled,
+.signup-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .signup-login {

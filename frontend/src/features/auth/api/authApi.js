@@ -1,6 +1,15 @@
 // 로그인, 가입 API (서버 : server/routes/auth.js)
 import { request } from '#src/api/client.js';
 
+export async function checkUserIdAvailability(userId) {
+  const query = new URLSearchParams({ userId });
+  const result = await request(`/auth/user-id-availability?${query}`, { expectedStatus: 200 });
+  if (typeof result?.available !== 'boolean') {
+    throw new Error('아이디 중복 확인 응답을 읽을 수 없습니다.');
+  }
+  return result.available;
+}
+
 /**
  * 회원가입
  * @param {string} userId

@@ -7,7 +7,10 @@ import "../styles/SignUp.css";
 // 입력, 칸별 검사, 제출은 useSignupForm 이 맡고, 이 화면은 성공 후 어디로 갈지만 정합니다
 function Signup() {
   const navigate = useNavigate();
-  const {form, fieldErrors, error, submitting, handleChange, handleSubmit} = useSignupForm({
+  const {
+    form, fieldErrors, error, submitting, userIdConfirmed, checkingUserId,
+    handleChange, handleCheckUserId, handleSubmit,
+  } = useSignupForm({
     onSuccess: () => {
       alert("회원가입이 완료되었습니다. 로그인해 주세요.");
       navigate("/login");
@@ -33,17 +36,29 @@ function Signup() {
 
             <div className="signup-field">
               <label htmlFor="userId">아이디</label>
-              <input
-                id="userId"
-                name="userId"
-                type="text"
-                placeholder="영문, 숫자, 밑줄 2~15자"
-                value={form.userId}
-                onChange={handleChange}
-                autoComplete="username"
-                aria-invalid={Boolean(fieldErrors.userId)}
-              />
-              {fieldErrors.userId && <p className="signup-field-error">{fieldErrors.userId}</p>}
+              <div className="signup-user-id-row">
+                <input
+                  id="userId"
+                  name="userId"
+                  type="text"
+                  placeholder="영문, 숫자, 밑줄 2~15자"
+                  value={form.userId}
+                  onChange={handleChange}
+                  autoComplete="username"
+                  disabled={submitting}
+                  aria-invalid={Boolean(fieldErrors.userId)}
+                  aria-describedby="signup-user-id-feedback"
+                />
+                <button type="button" onClick={handleCheckUserId} disabled={checkingUserId || submitting}>
+                  {checkingUserId ? "확인 중…" : "중복 확인"}
+                </button>
+              </div>
+              <p
+                id="signup-user-id-feedback"
+                className={fieldErrors.userId ? "signup-error" : "signup-user-id-feedback"}
+                aria-live="polite">
+                {fieldErrors.userId || (userIdConfirmed ? "사용 가능한 아이디입니다." : "가입하려면 아이디 중복을 확인해 주세요.")}
+              </p>
             </div>
 
             <div className="signup-field">
@@ -84,7 +99,7 @@ function Signup() {
               </p>
             )}
 
-            <button type="submit" className="signup-submit" disabled={submitting}>
+            <button type="submit" className="signup-submit" disabled={submitting || !userIdConfirmed}>
               {submitting ? "가입 중..." : "회원가입"}
             </button>
 

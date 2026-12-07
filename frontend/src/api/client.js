@@ -26,6 +26,7 @@ export function toApiUrl(path) {
  * @property {string} [method]  기본 'GET',  |  'POST', 'PATCH', 'DELETE' 등 HTTP 메서드
  * @property {object} [body]  있으면 JSON 으로 바꿔 보냄
  * @property {string | null} [token]  있으면 Authorization: Bearer 헤더로 보냄
+ * @property {number} [expectedStatus]  지정하면 이 상태 코드만 성공으로 처리
  */
 
 /**
@@ -41,7 +42,7 @@ export function toApiUrl(path) {
  * @param {RequestOptions} [options]
  * @returns {Promise<any>}
  */
-export async function request(path, { method = 'GET', body, token } = {}) {
+export async function request(path, { method = 'GET', body, token, expectedStatus } = {}) {
   /** @type {Record<string, string>} */
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
@@ -59,6 +60,12 @@ export async function request(path, { method = 'GET', body, token } = {}) {
     const data = await readJsonOrNull(res);
     throw new Error(data?.message ?? `요청 실패 (${res.status})`, {
       cause: { status: res.status, errors: data?.errors },
+    });
+  }
+
+  if (expectedStatus !== undefined && res.status !== expectedStatus) {
+    throw new Error(`예상한 응답은 ${expectedStatus}인데 ${res.status}를 받았습니다.`, {
+      cause: { status: res.status, expectedStatus },
     });
   }
 
