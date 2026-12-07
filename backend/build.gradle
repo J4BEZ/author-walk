@@ -24,7 +24,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	// 인증
 	implementation 'com.nimbusds:nimbus-jose-jwt:10.11'                  // JWT 발급·검증
-	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'               // Argon2 계산
+	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'                // Argon2 계산
+	implementation 'org.springframework.security:spring-security-crypto' // PasswordEncoder 인터페이스
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'com.h2database:h2'
@@ -36,9 +37,6 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
-	// 비밀번호 해시 처리
-	implementation 'org.springframework.security:spring-security-crypto'
-	implementation 'org.bouncycastle:bcprov-jdk18on:1.83'
 }
 
 tasks.named('test') {

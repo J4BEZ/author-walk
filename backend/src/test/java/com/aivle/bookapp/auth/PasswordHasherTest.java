@@ -22,7 +22,7 @@ class PasswordHasherTest {
 
     @Test
     void 해시한_비밀번호는_같은_비밀번호로만_확인된다() {
-        String stored = hasher.hash("Test1234!");
+        String stored = hasher.encode("Test1234!");
 
         assertThat(hasher.matches("Test1234!", stored)).isTrue();
         assertThat(hasher.matches("Test1234?", stored)).isFalse();
@@ -30,18 +30,18 @@ class PasswordHasherTest {
 
     @Test
     void 같은_비밀번호라도_salt_가_달라_해시가_다르다() {
-        assertThat(hasher.hash("Test1234!")).isNotEqualTo(hasher.hash("Test1234!"));
+        assertThat(hasher.encode("Test1234!")).isNotEqualTo(hasher.encode("Test1234!"));
     }
 
     @Test
     void 저장_형식은_미프4와_같다() {
-        assertThat(hasher.hash("Test1234!"))
+        assertThat(hasher.encode("Test1234!"))
                 .matches("argon2id\\$m=19456,t=2,p=1\\$[0-9a-f]{32}\\$[0-9a-f]{64}");
     }
 
     @Test
     void 비밀번호가_null_이면_해시하지_않는다() {
-        assertThatThrownBy(() -> hasher.hash(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> hasher.encode(null)).isInstanceOf(IllegalArgumentException.class);
     }
 
 

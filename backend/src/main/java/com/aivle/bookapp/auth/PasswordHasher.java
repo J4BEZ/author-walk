@@ -2,7 +2,7 @@ package com.aivle.bookapp.auth;
 
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
-import org.springframework.stereotype.Component;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -14,9 +14,11 @@ import java.util.HexFormat;
  * <p>
  * 저장 형식은 미프4 서버와 같은 {@code argon2id$m=19456,t=2,p=1$<salt>$<hash>} 입니다.   <br>
  * (salt 는 16진수 문자열을 그대로 UTF-8 바이트로 사용, 해시는 16진수)
+ * <p>
+ * Spring {@link PasswordEncoder} 로 동작하며, 빈 등록은 {@code PasswordConfig} 에서 합니다.
+ * ({@code @Component} 를 함께 붙이면 {@code PasswordEncoder} 빈이 둘이 되어 주입할 때 오류)
  */
-@Component
-public class PasswordHasher {
+public class PasswordHasher implements PasswordEncoder {
 
     // OWASP 권장 Argon2id 방식
     private static final String METHOD = "argon2id";
@@ -40,18 +42,19 @@ public class PasswordHasher {
     /**
      * 평문 비밀번호를 저장용 문자열로 바꿉니다.
      *
-     * @param password 평문 비밀번호
+     * @param rawPassword 평문 비밀번호
      * @return {@code argon2id$m=19456,t=2,p=1$<salt>$<hash>}
      */
-    public String hash(String password) {
-        if (password == null) {
+    @Override
+    public String encode(CharSequence rawPassword) {
+        if (rawPassword == null) {
             throw new IllegalArgumentException("비밀번호가 없습니다.");
         }
         // 회원마다 다른 salt (16바이트 -> 16진수 32글자)
         byte[] saltBytes = new byte[SALT_BYTES];
         random.nextBytes(saltBytes);
         String salt = HEX.formatHex(saltBytes);
-        byte[] hash = derive(password, salt, MEMORY_KIB, ITERATIONS, PARALLELISM);
+        byte[] hash = derive(rawPassword.toString(), salt, MEMORY_KIB, ITERATIONS, PARALLELISM);
 
 
         return METHOD + "$m=" + MEMORY_KIB + ",t=" + ITERATIONS + ",p=" + PARALLELISM
@@ -63,12 +66,13 @@ public class PasswordHasher {
      * <p>
      * 어떤 입력이든 예외 없이 true / false 만 반환합니다. (형식이 깨진 값도 false)
      *
-     * @param password 입력한 평문 비밀번호
-     * @param stored   {@link #hash(String)} 가 만든 저장 문자열
+     * @param rawPassword 입력한 평문 비밀번호
+     * @param stored      {@link #encode(CharSequence)} 가 만든 저장 문자열
      * @return 맞으면 true
      */
-    public boolean matches(String password, String stored) {
-        if (password == null || stored == null) {
+    @Override
+    public boolean matches(CharSequence rawPassword, String stored) {
+        if (rawPassword == null || stored == null) {
             return false;
         }
 
@@ -107,7 +111,7 @@ public class PasswordHasher {
             }
 
             byte[] expected = HEX.parseHex(parts[3]);
-            byte[] actual = derive(password, parts[2], memory, iterations, parallelism);
+            byte[] actual = derive(rawPassword.toString(), parts[2], memory, iterations, parallelism);
             return MessageDigest.isEqual(expected, actual); // 걸린 시간으로 힌트를 주지 않는 비교
             // Arrays.equals 는 앞에서부터 쭉 비교하다 다른 바이트를 만나는 순간 멈춤 (타이밍 공격 가능성)
 
