@@ -10,11 +10,7 @@ import { isImageDataUrl } from '#src/utils/validation/image.js';
 import { queryBooks, toBookQuery } from '../utils/bookQuery.js';
 
 
-// 책 요청 : 화면이 cause 로 알아보는 경우를 예전 모양으로 바꿔 던짐
-// - 401, 403 : NOT_OWNER (기존 수정, 삭제 화면에서 안내 문구 표시)
-//   401 은 원래 "로그인 필요" 라 NOT_OWNER 와 뜻이 다르지만, 페이지를 바꾸지 않고 알맞은 안내를 띄우려고 임시로 함께 씀
-//   (등록, 수정 폼의 아이디, 비밀번호 칸을 정리할 때 페이지에서 401 과 403 을 나누기)
-// - 404 : cause 가 숫자 404 (useBooks, BookLikeButton 이 확인)
+// 조회와 좋아요 요청에서 기존 오류 형식을 유지합니다.
 const request = createRequest({
   401: () => new Error('로그인이 필요합니다.', { cause: 'NOT_OWNER' }),
   403: () => new Error('이 작품을 수정, 삭제할 권한이 없습니다.', { cause: 'NOT_OWNER' }),
@@ -116,11 +112,11 @@ export async function saveCover(id, coverImageUrl, token) {
 }
 
 /**
- * 도서 삭제 (주인만)
+ * 소유자 또는 관리자의 작품 삭제가 성공하면 서버가 204를 반환합니다.
  * @param {number} id
  * @param {string | null} token  로그인 토큰
  * @returns {Promise<void>}
  */
 export async function deleteBook(id, token) {
-  await request(`/books/${id}`, { method: 'DELETE', token });
+  await apiRequest(`/books/${id}`, { method: 'DELETE', token, expectedStatus: 204 });
 }
