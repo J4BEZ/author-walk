@@ -1,7 +1,9 @@
 package com.aivle.bookapp.service;
 
+import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.exception.DuplicateUserIdException;
 import com.aivle.bookapp.exception.UserNotFoundException;
+import com.aivle.bookapp.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
