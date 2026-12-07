@@ -197,13 +197,13 @@ export function useBookList(token = null) {
   };
 
   /**
-   * 표지 저장 (생성, 재생성) : 서버가 토큰으로 주인 확인 -> 목록에서 그 도서만 바꿔 끼우기
+   * 표지를 저장하거나 제거한 뒤 목록에 서버 응답을 반영합니다.
    * @param {number} id
-   * @param {string} dataUrl  `data:image/png;base64,...`
+   * @param {string | null} coverImageUrl
    * @returns {Promise<BookView>}
    */
-  const changeCover = async (id, dataUrl) => {
-    const updated = await saveCover(id, dataUrl, token);
+  const changeCover = async (id, coverImageUrl) => {
+    const updated = await saveCover(id, coverImageUrl, token);
     setBooks((prev) => prev.map((b) => (b.id === id ? updated : b)));
     return updated;
   };

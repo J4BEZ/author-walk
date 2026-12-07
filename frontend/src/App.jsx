@@ -34,7 +34,7 @@ function App() {
       />
       <Route
         path="/books/:id/edit"
-        element={<BookEdit editBook={booksState.editBook} />}
+        element={<BookEdit editBook={booksState.editBook} changeCover={booksState.changeCover} />}
       />
       <Route
         path="/books/:id"

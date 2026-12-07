@@ -51,8 +51,7 @@ export function useSummaryBookCoverGenerator({ title, author, genre, summary, us
       await onSave(cover);
       if (mountedRef.current) setMessage('요약 기반 표지를 저장했습니다.');
     } catch (e) {
-      if (mountedRef.current) setError(e instanceof Error && e.cause === 'NOT_OWNER' ? e.message
-        : '표지 저장에 실패했습니다. 도서 서버 연결을 확인하고 다시 저장해 주세요.');
+      if (mountedRef.current) setError(e instanceof Error ? e.message : '표지 저장에 실패했습니다.');
     } finally {
       busyRef.current = false;
       if (mountedRef.current) setSaving(false);

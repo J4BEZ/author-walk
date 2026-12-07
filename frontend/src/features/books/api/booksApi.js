@@ -93,7 +93,7 @@ export async function createBook({ title, author, description = '', content }, t
  * @returns {Promise<BookView>}
  */
 export async function updateBook(id, changes, token) {
-  return request(`/books/${id}`, {
+  return apiRequest(`/books/${id}`, {
     method: 'PATCH',
     token,
     expectedStatus: 200,

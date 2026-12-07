@@ -161,6 +161,10 @@
   margin-top: 28px;
 }
 
+.book-edit-form-actions p {
+  margin: 0 0 12px;
+}
+
 .book-edit-form-actions .book-create-submit {
   margin-top: 0;
 }
@@ -353,6 +357,22 @@
   object-fit: cover;
   border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.book-edit-cover-remove {
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid #c8d2c4;
+  border-radius: 8px;
+  background: #fff;
+  color: #384b34;
+  font: inherit;
+  cursor: pointer;
+}
+
+.book-edit-cover-remove:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* ===== 반응형 ===== */
