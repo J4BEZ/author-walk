@@ -1,5 +1,6 @@
 // 로그인, 가입 API (서버 : server/routes/auth.js)
 import { request } from '#src/api/client.js';
+import { ROLES } from '#src/utils/roles.js';
 
 export async function checkUserIdAvailability(userId) {
   const query = new URLSearchParams({ userId });
@@ -49,10 +50,17 @@ export async function login(userId, password) {
  * @returns {Promise<{ userId: string, role: string }>}  토큰이 유효하면 주인 정보 반환 (실패하면 에러)
  */
 export async function getMe(token) {
-  const { user } = await request('/auth/me', {
+  const result = await request('/auth/me', {
     token,
+    expectedStatus: 200,
   });
-  return user; // { userId, role } (응답의 { user: ... } 껍질은 벗겨서)
+
+  const user = result?.user;
+  if (typeof user?.userId !== 'string' || !user.userId.trim() || !ROLES.includes(user.role)) {
+    throw new Error('회원 정보 응답을 읽을 수 없습니다.');
+  }
+
+  return user;
 }
 
 export async function logout(token) {
