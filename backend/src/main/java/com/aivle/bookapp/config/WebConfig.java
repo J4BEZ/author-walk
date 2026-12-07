@@ -1,11 +1,13 @@
 package com.aivle.bookapp.config;
 
+import com.aivle.bookapp.auth.LoginUserArgumentResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -14,6 +16,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 @Slf4j
 @Configuration
@@ -98,6 +101,15 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
                 return true; // true : 다음 단계 (리소스 핸들러) 로 계속 진행
             }
         }).addPathPatterns("/covers/**"); // covers/ 아래 리소스 경로만 위 규칙을 적용
+
     }
+
+    // @LoginUser String id 를 위한 ArgumentResolvers 등록
+    @Override
+    public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers){
+        resolvers.add(new LoginUserArgumentResolver());  // @LoginUser 매개변수 채우기
+    }
+
+
 
 }
