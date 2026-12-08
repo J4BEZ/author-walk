@@ -153,7 +153,7 @@ public class GlobalExceptionHandler {
      * 표지 이미지 검증에 실패한 요청을 400으로 반환합니다. (API 명세의 BOOK-03, BOOK-04)
      *
      * @param e 표지 이미지가 비었거나 형식, 용량, 픽셀 수가 허용 범위를 벗어났을 때 발생한 예외
-     * @return 400 과 표지 필드 에러 ({@code errors.coverImageUrl})
+     * @return 400 과 예외 메시지
      */
     @ExceptionHandler(InvalidCoverImageException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidCoverImage(InvalidCoverImageException e){
@@ -187,12 +187,15 @@ public class GlobalExceptionHandler {
     }
 
 
-    // ---- 403 ----
     /**
-     * 로그인은 했지만 권한이 없는 요청 (작품 소유자 또는 관리자가 아님) 을 403으로 반환합니다.
+     * 로그인은 했지만 권한이 없는 요청을 403으로 반환합니다.
+     * <ul>
+     *     <li>{@link BookAccessDeniedException} : 작품 소유자 또는 관리자가 아님</li>
+     *     <li>{@link AiFeatureAccessDeniedException} : AI 기능 사용 권한이 없음</li>
+     * </ul>
      *
-     * @param e 권한이 없는 작품을 수정, 삭제하려 할 때 발생한 예외
-     * @return 403 과 고정 메시지 ("권한이 없습니다.")
+     * @param e 권한이 없는 요청에서 발생한 예외
+     * @return 403 과 예외 메시지
      */
     @ExceptionHandler({
             BookAccessDeniedException.class,
