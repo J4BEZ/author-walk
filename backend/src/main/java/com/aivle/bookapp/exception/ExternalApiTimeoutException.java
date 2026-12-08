@@ -8,4 +8,8 @@ public class ExternalApiTimeoutException extends RuntimeException {
     public ExternalApiTimeoutException(String message) {
         super(message);
     }
+
+    public ExternalApiTimeoutException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

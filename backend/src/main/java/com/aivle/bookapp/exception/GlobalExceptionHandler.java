@@ -289,6 +289,10 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(ExternalApiErrorException.class)
     public ResponseEntity<ApiErrorResponse> handleExternalApiError(ExternalApiErrorException e){
+
+        // 응답에는 고정 문장만, 원인은 서버 로그에 남깁니다.
+        log.warn("외부 API 호출 실패", e);
+
         return ResponseEntity
                 .status(HttpStatus.BAD_GATEWAY)
                 .body(ApiErrorResponse.of("외부 API 호출 중 오류가 발생했습니다."));
@@ -303,6 +307,10 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(ExternalApiTimeoutException.class)
     public ResponseEntity<ApiErrorResponse> handleExternalApiTimeout(ExternalApiTimeoutException e){
+
+        // 응답에는 고정 문장만, 원인은 서버 로그에 남깁니다.
+        log.warn("외부 API 응답 시간 초과", e);
+
         return ResponseEntity
                 .status(HttpStatus.GATEWAY_TIMEOUT)
                 .body(ApiErrorResponse.of("외부 API 호출이 지연되어 응답이 없습니다."));
