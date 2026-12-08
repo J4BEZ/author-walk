@@ -41,6 +41,11 @@ app:
     # 토큰 유효 시간 (예 : 30m, 1h), 단위가 없으면 초
     ttl: ${JWT_TTL:1h}
 
+  # app.session 으로 꺼내서 쓸 용도
+  session:
+    # 로그인 세션 유효 시간 (예 : 30m, 1h), 단위가 없으면 초
+    ttl: ${SESSION_TTL:1h}
+
 ---
 spring:
   config:
