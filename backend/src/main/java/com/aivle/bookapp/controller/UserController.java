@@ -1,5 +1,6 @@
 package com.aivle.bookapp.controller;
 
+import com.aivle.bookapp.auth.LoginUser;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.LoginRequest;
 import com.aivle.bookapp.dto.MeResponse;
@@ -39,8 +40,8 @@ public class UserController {
 
     // USER-03 내 정보 조회
     @GetMapping("/me")
-    public MeResponse me(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        User user = userService.getCurrentUser(authorization);
+    public MeResponse me(@LoginUser String userId) {
+        User user = userService.findAuthenticatedUser(userId);
         return new MeResponse(user);
     }
 
@@ -56,23 +57,23 @@ public class UserController {
     // USER-05 비밀번호 변경
     @PatchMapping("/me/password")
     public ResponseEntity<Void> changePassword(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @LoginUser String userId,
             @Valid @RequestBody PasswordChangeRequest request) {
-        userService.changePassword(authorization, request.getCurrentPassword(), request.getNewPassword());
+        userService.changePassword(userId, request.getCurrentPassword(), request.getNewPassword());
         return ResponseEntity.noContent().build();
     }
 
     // USER-06 회원 탈퇴 (소유 작품·좋아요 함께 삭제)
     @DeleteMapping("/me")
-    public ResponseEntity<Void> withdraw(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        userService.withdraw(authorization);
+    public ResponseEntity<Void> withdraw(@LoginUser String userId) {
+        userService.withdraw(userId);
         return ResponseEntity.noContent().build();
     }
 
     // USER-07 로그아웃
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        userService.logout(authorization);
+    public ResponseEntity<Void> logout(@LoginUser String userId) {
+        userService.logout(userId);
         return ResponseEntity.noContent().build();
     }
 }

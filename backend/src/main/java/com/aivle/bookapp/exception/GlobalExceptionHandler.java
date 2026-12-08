@@ -1,18 +1,21 @@
 package com.aivle.bookapp.exception;
 
-
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,7 +25,7 @@ import java.util.Map;
  * <p>
  * 메서드 순서는 동작과 무관합니다. Spring 은 던져진 예외와 타입이 가장 가까운 핸들러를 고르므로,
  * {@code Exception} 핸들러는 다른 핸들러가 받지 못한 예외만 받습니다.
- * 읽기 쉽도록 상태 코드 순 (400 -> 404 -> 409 -> 500) 으로 두었습니다.
+ * 읽기 쉽도록 상태 코드 순 (400 -> 401 -> 403 -> 404 -> 409 -> 500) 으로 두었습니다.
  */
 @Slf4j
 @RestControllerAdvice
@@ -95,11 +98,99 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("잘못된 요청 값입니다: " + e.getName()));
     }
 
+    /**
+     * 경로나 쿼리 값의 검증 ({@code @RequestParam @Pattern} 등) 에 실패한 요청을 400으로 반환합니다. (API 명세의 USER-04)
+     * <p>
+     * {@code @Valid} 요청 본문 검증과 같은 모양으로, 매개변수마다 첫 메시지 하나를 {@code errors} 에 담습니다.
+     *
+     * @param e 매개변수 검증 오류 (예 : {@code /auth/userIdAvailability?userId=a!})
+     * @return 400 과 매개변수별 에러 ({@code errors})
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodValidation(HandlerMethodValidationException e){
+
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        // 검증에 실패한 매개변수마다 (예 : userId)
+        for (ParameterValidationResult result : e.getParameterValidationResults()) {
+            String name = result.getMethodParameter().getParameterName();
+
+            // 그 매개변수의 첫 에러 메시지만 담기
+            for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                errors.putIfAbsent(name, error.getDefaultMessage());
+            }
+        }
+
+        String msg = errors.isEmpty()
+                ? "입력값을 확인해 주세요."          // errors Map이 비었을 경우에는 기본 에러 문장
+                : errors.values().iterator().next(); // errors Map에 등록된 가장 첫 번째 에러 문장
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(msg, errors));
+    }
+
+    /**
+     * 비밀번호 변경 시 현재 비밀번호가 틀린 경우를 400으로 반환합니다. (API 명세의 USER-05)
+     * <p>
+     * 프론트가 현재 비밀번호 입력 필드 아래에 보여 줄 수 있도록 {@code errors.currentPassword} 에도 담습니다.
+     *
+     * @param e 현재 비밀번호가 저장된 비밀번호와 다를 때 발생한 예외
+     * @return 400 과 현재 비밀번호 필드 에러 ({@code errors.currentPassword})
+     */
+    @ExceptionHandler(PasswordMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handlePasswordMismatch(PasswordMismatchException e){
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(
+                        e.getMessage(),
+                        Map.of("currentPassword", e.getMessage())));
+    }
+
+
+
     // ---- 401 ----
-    // TODO: 인증 작업 때 추가 (JWT 누락, 만료, 잘못된 토큰 -> {"message": "로그인이 필요합니다."})
+    /**
+     * 인증 실패를 401로 반환합니다.
+     * <ul>
+     *     <li>{@link AuthenticationRequiredException} : 토큰 없음, 만료, 잘못된 토큰, 탈퇴한 회원 -> "로그인이 필요합니다."</li>
+     *     <li>{@link LoginFailedException} : 아이디 없음, 비밀번호 틀림 -> "아이디 또는 비밀번호가 맞지 않습니다."</li>
+     * </ul>
+     *
+     * @param e 인증에 실패했을 때 발생한 예외
+     * @return 401 과 예외 메시지
+     */
+    @ExceptionHandler({
+        AuthenticationRequiredException.class,
+        LoginFailedException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(RuntimeException e){
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+
+                // 401 표준 헤더 : 필요한 인증 방식
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
+
 
     // ---- 403 ----
-    // TODO: 인가 작업 때 추가 (소유자 또는 관리자가 아님 -> {"message": "권한이 없습니다."})
+    /**
+     * 로그인은 했지만 권한이 없는 요청 (작품 소유자 또는 관리자가 아님) 을 403으로 반환합니다.
+     *
+     * @param e 권한이 없는 작품을 수정, 삭제하려 할 때 발생한 예외
+     * @return 403 과 고정 메시지 ("권한이 없습니다.")
+     */
+    @ExceptionHandler({
+            BookAccessDeniedException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleForbidden(RuntimeException e){
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
+
 
     // ---- 404 ----
 
