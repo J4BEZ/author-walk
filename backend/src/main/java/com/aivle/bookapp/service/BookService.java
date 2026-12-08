@@ -35,29 +35,7 @@ public class BookService {
 
     // BOOK-01. 전체 작품 조회 응답 DTO 반환
     public List<BookResponse> findAllResponse(String userId) {
-        List<Book> books = findAll();
-
-        // 전체 작품 ID 추출
-        List<Long> bookIds = books.stream()
-                .map(Book::getId)
-                .toList();
-
-        // 좋아요 개수 일괄 조회
-        Map<Long, Long> likeCounts =
-                bookLikeService.countLikesByBookIds(bookIds);
-
-        // 회원이 좋아요를 누른 작품 ID 일괄 조회
-        Set<Long> likedBookIds =
-                bookLikeService.findLikedBookIds(userId, bookIds);
-
-        // 작품 응답 DTO 변환
-        return books.stream()
-                .map(book -> new BookResponse(
-                        book,
-                        likeCounts.getOrDefault(book.getId(), 0L),
-                        likedBookIds.contains(book.getId())
-                ))
-                .toList();
+        return toResponses(findAll(), userId);
     }
 
     // BOOK-02. 작품 상세 조회 (GET /books/{id})
@@ -177,29 +155,7 @@ public class BookService {
 
     // BOOK-06. 내 작품 전체 조회 응답 DTO 반환
     public List<BookResponse> findMineResponse(String userId) {
-        List<Book> books = findMine(userId);
-
-        // 내 작품 ID 추출
-        List<Long> bookIds = books.stream()
-                .map(Book::getId)
-                .toList();
-
-        // 좋아요 개수 일괄 조회
-        Map<Long, Long> likeCounts =
-                bookLikeService.countLikesByBookIds(bookIds);
-
-        // 회원이 좋아요를 누른 작품 ID 일괄 조회
-        Set<Long> likedBookIds =
-                bookLikeService.findLikedBookIds(userId, bookIds);
-
-        // 작품 응답 DTO 변환
-        return books.stream()
-                .map(book -> new BookResponse(
-                        book,
-                        likeCounts.getOrDefault(book.getId(), 0L),
-                        likedBookIds.contains(book.getId())
-                ))
-                .toList();
+        return toResponses(findMine(userId), userId);
     }
 
     // 공통 비즈니스 로직 - 소유자 및 관리자 권한 검증
@@ -222,6 +178,32 @@ public class BookService {
                 && bookLikeService.isLiked(book.getId(), userId);
 
         return new BookResponse(book, likes, liked);
+    }
+
+    // 공통 비즈니스 로직 - 작품 목록 응답 DTO 일괄 변환
+    private List<BookResponse> toResponses(List<Book> books, String userId) {
+
+        // 작품 ID 추출
+        List<Long> bookIds = books.stream()
+                .map(Book::getId)
+                .toList();
+
+        // 좋아요 개수 일괄 조회
+        Map<Long, Long> likeCounts =
+                bookLikeService.countLikesByBookIds(bookIds);
+
+        // 회원이 좋아요를 누른 작품 ID 일괄 조회
+        Set<Long> likedBookIds =
+                bookLikeService.findLikedBookIds(userId, bookIds);
+
+        // 작품 응답 DTO 변환
+        return books.stream()
+                .map(book -> new BookResponse(
+                        book,
+                        likeCounts.getOrDefault(book.getId(), 0L),
+                        likedBookIds.contains(book.getId())
+                ))
+                .toList();
     }
 
     // 공통 비즈니스 로직 - 트랜잭션 롤백 시 신규 표지 삭제
