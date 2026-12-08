@@ -78,15 +78,19 @@ cd backend
 ```
 src/main/java/com/aivle/bookapp/
 ├── BookappApplication.java    시작점
-├── config/                    WebConfig, PasswordConfig
-├── auth/                      로그인 토큰·세션 (AuthTokenManager), 비밀번호 해시, 인증 인터셉터, @LoginUser, @LoginToken
+├── config/                    WebConfig (CORS, 표지 경로, 인터셉터), PasswordConfig,
+│                              RestClientConfig (외부 API 호출), OpenAiKeyCheck (키 미설정 경고)
+├── auth/                      로그인 토큰 (AuthTokenManager), 비밀번호 해시, 인증 인터셉터, @LoginUser, @LoginToken
+│   └── session/               세션 토큰 구현 (SessionTokenManager), 세션 저장소, 세션 설정
 ├── domain/                    Entity
 ├── dto/                       요청, 응답 DTO
 ├── repository/                Repository
 ├── service/                   Service
 ├── controller/                Controller
 ├── exception/                 사용자 정의 예외, GlobalExceptionHandler
-└── utils/validation/          입력 검증 어노테이션
+└── utils/
+    ├── image/                 표지 이미지 검증, 저장, 썸네일 (CoverUtil)
+    └── validation/            입력 검증 어노테이션
 ```
 
 ## 엔드포인트
@@ -99,10 +103,12 @@ src/main/java/com/aivle/bookapp/
 | 메서드 | 주소 | 설명 | 인증 | 응답 |
 | --- | --- | --- | --- | --- |
 | GET | `/books` | 목록 조회 | 공개 | 200 |
+| GET | `/books/mine` | 내 작품 목록 조회 | 필수 | 200 / 401 |
 | GET | `/books/{id}` | 상세 조회 | 공개 | 200 / 404 |
 | POST | `/books` | 등록 (작성자 = 로그인 회원) | 필수 | 201 / 400 / 401 |
 | PATCH | `/books/{id}` | 부분 수정 (작성자 또는 관리자) | 필수 | 200 / 400 / 401 / 403 / 404 |
 | DELETE | `/books/{id}` | 삭제 (작성자 또는 관리자) | 필수 | 204 / 401 / 403 / 404 |
+| POST | `/books/{id}/likes` | 좋아요 토글, `{"liked": ..., "likes": ...}` 반환 | 필수 | 200 / 401 / 404 |
 
 ### 회원
 
@@ -113,11 +119,12 @@ src/main/java/com/aivle/bookapp/
 | GET | `/auth/me` | 내 정보 조회 | 필수 | 200 / 401 |
 | GET | `/auth/userIdAvailability?userId=` | 아이디 중복 확인 | 공개 | 200 / 400 |
 | PATCH | `/auth/me/password` | 비밀번호 변경 | 필수 | 204 / 400 / 401 |
-| DELETE | `/auth/me` | 회원 탈퇴 (구현 예정) | 필수 | 204 / 401 |
-| POST | `/auth/logout` | 로그아웃 (구현 예정) | 필수 | 204 / 401 |
+| DELETE | `/auth/me` | 회원 탈퇴 (그 회원의 세션 모두 삭제) | 필수 | 204 / 401 |
+| POST | `/auth/logout` | 로그아웃 (이번 기기 세션만 삭제) | 필수 | 204 / 401 |
 
 - 로그인 여부는 Controller 매개변수의 `@LoginUser` 로 확인할 수 있습니다.
   `@LoginUser String userId` 는 로그인이 필수이고 (없으면 401), `@LoginUser(required = false)` 는 로그인하지 않았으면 `null` 을 받습니다.
+- 현재 요청의 세션이 필요할 때 (로그아웃) 는 `@LoginToken String tokenHash` 를 씁니다.
 
 
 ## 오류 응답
@@ -132,6 +139,8 @@ src/main/java/com/aivle/bookapp/
 ```
 
 - `errors` 는 특정 입력 필드의 문제일 때만 들어가고, 없으면 응답에서 빠집니다.
+- 404 도 `message` 를 담습니다 (예 : `{"message": "작품을 찾을 수 없습니다. id: 1"}`).
+- 외부 API 오류 (502, 504) 는 고정 문장만 응답하고, 원인은 서버 로그에 남깁니다.
 - 서버 내부 정보 (예외 이름, stack trace) 는 응답에 담지 않고 서버 로그에만 남깁니다.
 
 | 상태 | 언제 | 예시 |
