@@ -11,7 +11,7 @@
 // 규칙 : 컴포넌트 맨 위에서만 부르고 (if, 반복문 안 X), useBookList() 는 공통 부모 (App) 에서 한 번만 부릅니다
 //        검색, 정렬은 각 페이지가 queryBooks 로 계산합니다 (훅은 전체 목록만 들고 있음)
 
-import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
   getBooks, getBook, createBook, updateBook, saveCover, deleteBook, toggleBookLike,
 } from '../api/booksApi.js';
@@ -35,12 +35,27 @@ export function useBookLikes() {
 export function useBookLikesState(token, onSessionExpired) {
   const [session, setSession] = useState(() => ({
     token,
-    results: new Map(/** @type {[number, { liked: boolean, likes: number }][]} */ ([])),
+    results: new Map(/** @type {[number, { liked: boolean, likes: number, order: number }][]} */ ([])),
   }));
   if (session.token !== token) setSession({ token, results: new Map() });
 
   const [likingIds, setLikingIds] = useState(() => new Set(/** @type {number[]} */ ([])));
   const pendingLikes = useRef(new Set(/** @type {number[]} */ ([])));
+  const requestOrder = useRef(0);
+  const startLikeRead = useCallback(() => ++requestOrder.current, []);
+
+  /** @param {BookView[]} books @param {string | null} requestToken @param {number} order */
+  const applyBookLikes = useCallback((books, requestToken, order) => {
+    setSession((current) => {
+      if (current.token !== requestToken) return current;
+      const results = new Map(current.results);
+      for (const {id, liked, likes} of books) {
+        if (typeof liked !== 'boolean' || typeof likes !== 'number') continue;
+        if ((results.get(id)?.order ?? 0) < order) results.set(id, { liked, likes, order });
+      }
+      return { ...current, results };
+    });
+  }, []);
 
   /** @param {number} id */
   const likeBook = async (id) => {
@@ -51,8 +66,10 @@ export function useBookLikesState(token, onSessionExpired) {
     setLikingIds(new Set(pending));
     try {
       const result = await toggleBookLike(id, token);
+      // 토글 완료 전에 시작한 조회가 늦게 와도 최신 토글 결과를 유지합니다.
+      const order = ++requestOrder.current;
       setSession((current) => current.token === token
-        ? { ...current, results: new Map(current.results).set(id, result) }
+        ? { ...current, results: new Map(current.results).set(id, { ...result, order }) }
         : current);
     } catch (error) {
       if (error?.cause?.status === 401) onSessionExpired(token);
@@ -76,7 +93,7 @@ export function useBookLikesState(token, onSessionExpired) {
     });
   };
 
-  return { likeBook, getBookLike, likingIds, clearBookLikes, canLike: Boolean(token) };
+  return { likeBook, getBookLike, likingIds, clearBookLikes, startLikeRead, applyBookLikes, canLike: Boolean(token) };
 }
 
 /**
@@ -106,77 +123,44 @@ export function useBookList(token = null) {
   const [books, setBooks] = useState(/** @type {BookView[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  const [loadedToken, setLoadedToken] = useState(token);
   const likes = useContext(BookLikesContext);
-  
-  // useRef : 값이 바뀌어도 화면을 다시 그리지 않는 상자 (.current 로 읽고 씀)
-  // 비동기 함수 안에서도 항상 최신 값이 보여서, 번호표처럼 화면에 안 보이는 값에 씁니다
+  const { startLikeRead, applyBookLikes } = likes ?? {};
+  const latestRequest = useRef(0);
 
-  const latestRequest = useRef(0); // 마지막으로 보낸 요청의 번호 (응답 순서가 뒤바뀌는 경우 무시하기 위함)
-
-
-  // 처음 한 번 불러오기 (loading 은 처음부터 true 라 여기서 켤 필요 없음)
-  useEffect(() => {
-    let ignore = false; // StrictMode 로 두 번 돌 때 버려진 쪽 결과는 무시
-
-    // 마지막으로 보낸 요청과 호출하는 타이밍에서 일치하는지 확인하는 함수
-    const requestId = ++latestRequest.current; // 요청 번호 증가 시킨 이후 기록
-    const isLatest = () => { return requestId === latestRequest.current; };
-
-    // 처음 불러오는 결과가 늦게 도착해서
-    // 새로고침 결과를 덮어써버리지 않도록 isLatest() 체크도 함께 진행
-    async function load() {
-      try {
-        const data = await getBooks();
-        if (!ignore && isLatest()) setBooks(data);
-      } catch (e) {
-        console.error(e);
-        if (!ignore && isLatest()) setError(toMessage(e, '도서 목록을 불러오지 못했어요'));
-      } finally {
-        if (!ignore && isLatest()) setLoading(false);
-      }
-    }
-    load();
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  /**
-  * 전체 목록 다시 불러오기 (새로고침 버튼 등에서 부름)
-  * 검색은 다시 불러오지 않고 각 페이지에서 queryBooks(books, 조건) 으로 계산합니다
-  * @returns {Promise<void>}
-  */
-  const reload = async () => {
-
-    // 요청 번호 증가 시킨 이후 기록
+  const loadBooks = useCallback(() => {
     const requestId = ++latestRequest.current;
-    // 마지막으로 보낸 요청과 호출하는 타이밍에서 일치하는지 확인하는 함수
-    const isLatest = () => { return requestId === latestRequest.current; };
+    const order = startLikeRead?.();
+    const isLatest = () => requestId === latestRequest.current;
 
+    return getBooks(undefined, token)
+      .then((data) => {
+        if (!isLatest()) return;
+        setBooks(data);
+        setError(null);
+        if (order !== undefined) applyBookLikes?.(data, token, order);
+      })
+      .catch((error) => {
+        if (!isLatest()) return;
+        console.error(error);
+        setError(toMessage(error, '도서 목록을 불러오지 못했어요'));
+      })
+      .finally(() => {
+        if (!isLatest()) return;
+        setLoadedToken(token);
+        setLoading(false);
+      });
+  }, [token, startLikeRead, applyBookLikes]);
+
+  useEffect(() => {
+    void loadBooks();
+    return () => { latestRequest.current += 1; };
+  }, [loadBooks]);
+
+  const reload = () => {
     setLoading(true);
     setError(null);
-    try {
-      const data = await getBooks();
-
-      // 마지막으로 보낸 요청과 일치할 때만 상태 갱신
-      // (늦게 도착한 이전 응답이 화면에 뿌려지는 경쟁상태 방지를 위함입니다.)
-      if (isLatest()) {
-        setBooks(data);
-      }
-      
-    } catch (e) {
-      // 마지막으로 보낸 요청과 일치할 때만 에러 상태 갱신
-      if (isLatest()) {
-        console.error(e);
-        setError(toMessage(e, '도서 목록을 불러오지 못했어요'));
-      }
-    } finally {
-      // 마지막으로 보낸 요청과 일치할 때만 로딩 상태 갱신
-      if (isLatest()) {
-        setLoading(false);
-      }
-    }
+    return loadBooks();
   };
 
   /**
@@ -231,7 +215,12 @@ export function useBookList(token = null) {
     likes?.clearBookLikes(id);
   };
 
-  return { books, loading, error, reload, addBook, editBook, changeCover, removeBook };
+  return {
+    books,
+    loading: loading || loadedToken !== token,
+    error: loadedToken === token ? error : null,
+    reload, addBook, editBook, changeCover, removeBook,
+  };
 }
 
 /** @typedef {ReturnType<typeof useBookList>} BookListState  useBookList 가 반환하는 값 (페이지 props 타입에 사용) */
@@ -239,22 +228,28 @@ export function useBookList(token = null) {
 /**
  * 도서 한 권 화면용 훅 (상세, 수정 화면) : id 가 바뀌면 다시 불러옵니다
  * @param {number | string | null} id  아직 고른 도서가 없으면 null
+ * @param {string | null} [token]
  */
-export function useBookDetail(id) {
+export function useBookDetail(id, token = null) {
   const [book, setBook] = useState(/** @type {BookView | null} */ (null));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  const { startLikeRead, applyBookLikes } = useContext(BookLikesContext) ?? {};
 
   useEffect(() => {
     if (id === null) return;
     let ignore = false; // id 가 빨리 바뀌면 늦게 온 이전 응답은 버리기
+    const order = startLikeRead?.();
 
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
-        const found = await getBook(id);
-        if (!ignore) setBook(found);
+        const found = await getBook(id, token);
+        if (!ignore) {
+          setBook(found);
+          if (order !== undefined) applyBookLikes?.([found], token, order);
+        }
       } catch (e) {
         console.error(e);
         const message = e instanceof Error && e.cause?.status === 400
@@ -270,7 +265,7 @@ export function useBookDetail(id) {
     return () => {
       ignore = true;
     };
-  }, [id]);
+  }, [id, token, startLikeRead, applyBookLikes]);
 
   // setBook 도 돌려줘서, 수정이나 표지 저장 후 받은 값으로 바로 바꿀 수 있게
   return { book, loading, error, setBook };

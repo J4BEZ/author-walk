@@ -21,14 +21,15 @@ const request = createRequest({
 /**
  * 도서 목록 : 전체를 받아 화면에 보이는 필드로만 검색, 정렬, 기간, 개수 조건을 적용합니다
  * @param {string | BookQuery} [query]  목록 검색 조건(검색어(q), 검색 대상(field), 정렬(sort), 기간(days), 최대 개수(limit)) 혹은 "문자열"
+ * @param {string | null} [token]
  * @returns {Promise<BookView[]>}
  */
-export async function getBooks(query = {}) {
+export async function getBooks(query = {}, token = null) {
 
   // GET /books : 전체 목록 (?q= 는 작품과 크게 관련 없는 숨은 필드(e.g. passwordHash 등)까지 검색해서 쓰지 않음)
   // (passwordHash 는 서버가 응답에서 빼고 보냄)
   /** @type {BookView[]} */
-  const books = await request('/books');
+  const books = await request('/books', { token });
 
   // 문자열이나 객체 형태의 query를 BookQuery 객체로 변환
   const bookQuery = toBookQuery(query);
@@ -41,14 +42,15 @@ export async function getBooks(query = {}) {
 /**
  * 도서 한 권
  * @param {number | string} id
+ * @param {string | null} [token]
  * @returns {Promise<BookView>}
  */
-export async function getBook(id) {
+export async function getBook(id, token = null) {
   if (!/^\d+$/.test(String(id))) {
     throw new Error('잘못된 작품 번호예요.', { cause: { status: 400 } });
   }
 
-  return request(`/books/${id}`);
+  return request(`/books/${id}`, { token });
 }
 
 /**

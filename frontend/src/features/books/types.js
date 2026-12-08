@@ -26,7 +26,7 @@
  *
  * `Omit<원래 타입, '뺄 필드'>` 는 원래 타입에서 일부 필드만 뺀 새 타입을 만듭니다.
  * 여기서는 Book 에서 passwordHash 만 빼서, 화면 코드가 해시를 쓰지 않는 모양임을 나타냅니다.
- * @typedef {Omit<Book, 'passwordHash'>} BookView
+ * @typedef {Omit<Book, 'passwordHash'> & { liked?: boolean }} BookView
  */
 
 /**

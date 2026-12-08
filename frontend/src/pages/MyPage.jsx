@@ -121,7 +121,7 @@ function PasswordChangeForm({token, onReauthenticate}) {
   );
 }
 
-function MyPage({reloadBooks}) {
+function MyPage() {
   const {user, token, checking, clearAuth} = useAuth();
   const [accountNotice, setAccountNotice] = useState("");
   const [withdrawing, setWithdrawing] = useState(false);
@@ -144,7 +144,6 @@ function MyPage({reloadBooks}) {
     try {
       await withdrawAccount(token);
       requireLogin(token, "회원 탈퇴가 완료되었습니다.");
-      void reloadBooks();
     } catch (error) {
       if (error?.cause?.status === 401) {
         requireLogin(token, "로그인이 만료됐어요. 다시 로그인한 뒤 탈퇴해 주세요.");

@@ -24,8 +24,8 @@ function BookDetail({removeBook}) {
   const navigate = useNavigate();
   const likes = useBookLikes();
 
-  const {book, loading, error} = useBookDetail(id ?? "");
   const {user, token, clearAuth} = useAuth();
+  const {book, loading, error} = useBookDetail(id ?? "", token);
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
 
