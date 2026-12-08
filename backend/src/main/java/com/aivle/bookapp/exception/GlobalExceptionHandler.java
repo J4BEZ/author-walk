@@ -149,6 +149,18 @@ public class GlobalExceptionHandler {
     }
 
 
+    /**
+     * 표지 이미지 검증에 실패한 요청을 400으로 반환합니다. (API 명세의 BOOK-03, BOOK-04)
+     *
+     * @param e 표지 이미지가 비었거나 형식, 용량, 픽셀 수가 허용 범위를 벗어났을 때 발생한 예외
+     * @return 400 과 표지 필드 에러 ({@code errors.coverImageUrl})
+     */
+    @ExceptionHandler(InvalidCoverImageException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidCoverImage(InvalidCoverImageException e){
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
 
     // ---- 401 ----
     /**
