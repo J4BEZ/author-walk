@@ -1,7 +1,7 @@
 import {useState} from "react";
 import "../styles/SearchBar.css";
 
-function SearchBar({onSearch}) {
+function SearchBar({onSearch, allowAuthorIdSearch = true}) {
   const [keyword, setKeyword] = useState("");
   const [field, setField] = useState("titleAuthor");
   const searchingById = field === "userId";
@@ -13,10 +13,12 @@ function SearchBar({onSearch}) {
 
   return (
     <form className="search-bar" onSubmit={handleSearch}>
-      <select aria-label="작품 검색 기준" value={field} onChange={(e) => setField(e.target.value)}>
-        <option value="titleAuthor">제목·작가명</option>
-        <option value="userId">작가 아이디</option>
-      </select>
+      {allowAuthorIdSearch && (
+        <select aria-label="작품 검색 기준" value={field} onChange={(e) => setField(e.target.value)}>
+          <option value="titleAuthor">제목·작가명</option>
+          <option value="userId">작가 아이디</option>
+        </select>
+      )}
       <input
         type="text"
         aria-label={searchingById ? "작가 아이디" : "제목 또는 작가명"}

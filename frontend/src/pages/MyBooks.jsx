@@ -15,6 +15,8 @@ function MyBooks() {
     <Books
       booksState={booksState}
       title="내 작품"
+      emptyMessage="등록한 작품이 없습니다."
+      allowAuthorIdSearch={false}
     />
   );
 }
