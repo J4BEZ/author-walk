@@ -11,7 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +32,31 @@ public class BookLikeService {
     // 작품별 좋아요 총합 조회 (likes)
     public long countLikes(Long bookId) {
         return bookLikeRepository.countByBook_Id(bookId);
+    }
+
+    // 전체 작품 좋아요 개수 일괄 조회
+    public Map<Long, Long> countLikesByBookIds(List<Long> bookIds) {
+        if (bookIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return bookLikeRepository.countLikesByBookIds(bookIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        BookLikeRepository.BookLikeCount::getBookId,
+                        BookLikeRepository.BookLikeCount::getLikeCount
+                ));
+    }
+
+    // 로그인 회원의 좋아요 작품 ID 일괄 조회
+    public Set<Long> findLikedBookIds(String userId, List<Long> bookIds) {
+        if (userId == null || bookIds.isEmpty()) {
+            return Set.of();
+        }
+
+        return new HashSet<>(
+                bookLikeRepository.findLikedBookIds(userId, bookIds)
+        );
     }
 
     // 좋아요 토글 (POST /books/{id}/likes)
@@ -64,11 +90,9 @@ public class BookLikeService {
 
         // 중복 방지: BookLike의 복합 유니크 제약 조건으로 처리
 
-        // TODO: 동일 작품에 대한 동시 좋아요 요청 처리
-        // TODO: 비관적 락 적용 여부 및 Repository 담당자와 협의
-        // TODO: 동시 요청 시 유니크 제약 위반 예외 처리 방식 확인
+        // TODO(고도화): 서버 측 좋아요 동시성 제어
+        // 현재는 프론트엔드에서 중복 요청을 방지하며 서버 측 동시성 처리는 추후 구현 예정
 
-        // TODO: 토글 API 응답 형식 협의 후 확정
         return new BookLikeResponse(liked, likes);
     }
 }
