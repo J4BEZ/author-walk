@@ -1,37 +1,38 @@
 package com.aivle.bookapp.auth;
 
-import com.aivle.bookapp.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class AuthInterceptorTest {
 
-    private static final String SECRET = "0123456789abcdef0123456789abcdef"; // 32바이트 샘플
-    private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");
+    private static final String VALID_TOKEN = "valid-token";
     private static final String USER_ID = "gildong1234";
+    private static final String TOKEN_HASH = "a".repeat(64);
 
-    // 정해진 시각에 멈춘 시계로 만든 JwtProvider
-    private static JwtProvider providerAt(String secret, Instant now) {
-        return new JwtProvider(new JwtProperties(secret, Duration.ofHours(1)), Clock.fixed(now, ZoneOffset.UTC));
-    }
+    // VALID_TOKEN 만 살아 있는 세션으로 답하는 가짜 (세션 판정 자체는 SessionTokenManagerTest 에서 확인)
+    private final AuthTokenManager tokenManager = new AuthTokenManager() {
+        @Override
+        public Optional<VerifiedSession> verify(String token) {
+            return VALID_TOKEN.equals(token)
+                    ? Optional.of(new VerifiedSession(USER_ID, TOKEN_HASH))
+                    : Optional.empty();
+        }
 
-    private final JwtProvider jwtProvider = providerAt(SECRET, NOW);
-    private final UserRepository userRepository = mock(UserRepository.class); // DB 없이 회원 존재 여부만 흉내
-    private final AuthInterceptor interceptor = new AuthInterceptor(jwtProvider, userRepository);
+        @Override public String issue(String userId) { throw new UnsupportedOperationException(); }
+        @Override public void revoke(String tokenHash) { throw new UnsupportedOperationException(); }
+        @Override public void revokeAll(String userId) { throw new UnsupportedOperationException(); }
+    };
 
-    // 주어진 Authorization 헤더로 인터셉터를 통과시킨 뒤 기록된 아이디를 꺼냄
-    private Object loginUserIdAfter(String authorization) {
+    private final AuthInterceptor interceptor = new AuthInterceptor(tokenManager);
+
+    // 주어진 Authorization 헤더로 인터셉터를 통과시킨 요청을 반환
+    private MockHttpServletRequest requestAfter(String authorization) {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/books");
         if (authorization != null) {
             request.addHeader(HttpHeaders.AUTHORIZATION, authorization);
@@ -40,49 +41,24 @@ class AuthInterceptorTest {
         boolean passed = interceptor.preHandle(request, new MockHttpServletResponse(), new Object());
 
         assertThat(passed).isTrue(); // 어떤 경우에도 막지 않음
-        return request.getAttribute(LoginUserArgumentResolver.LOGIN_USER_ID);
-    }
-
-
-    // 기록되는 경우
-
-    @Test
-    void 유효한_토큰이면_회원_아이디를_기록한다() {
-        when(userRepository.existsByUserId(USER_ID)).thenReturn(true);
-
-        assertThat(loginUserIdAfter("Bearer " + jwtProvider.issue(USER_ID))).isEqualTo(USER_ID);
-    }
-
-
-    // 기록되지 않는 경우 (요청은 통과)
-
-    @Test
-    void 헤더가_없으면_기록하지_않는다() {
-        assertThat(loginUserIdAfter(null)).isNull();
+        return request;
     }
 
     @Test
-    void Bearer_형식이_아니면_기록하지_않는다() {
-        when(userRepository.existsByUserId(USER_ID)).thenReturn(true);
+    void 살아_있는_세션이면_회원_아이디와_토큰_해시를_기록한다() {
+        MockHttpServletRequest request = requestAfter("Bearer " + VALID_TOKEN);
 
-        assertThat(loginUserIdAfter("Basic " + jwtProvider.issue(USER_ID))).isNull();
-    }
-
-    // 서명, 만료 검증 자체는 JwtProviderTest 에서 확인. 여기선 verify 가 빈 값일 때의 처리만 확인
-    @Test
-    void 유효하지_않은_토큰이면_기록하지_않는다() {
-        when(userRepository.existsByUserId(USER_ID)).thenReturn(true);
-        String forged = providerAt("fedcba9876543210fedcba9876543210", NOW).issue(USER_ID); // 다른 키로 서명
-        String expired = providerAt(SECRET, NOW.minus(Duration.ofHours(2))).issue(USER_ID); // 1시간 전에 만료
-
-        assertThat(loginUserIdAfter("Bearer " + forged)).isNull();
-        assertThat(loginUserIdAfter("Bearer " + expired)).isNull();
+        assertThat(request.getAttribute(LoginUserArgumentResolver.LOGIN_USER_ID)).isEqualTo(USER_ID);
+        assertThat(request.getAttribute(LoginTokenArgumentResolver.LOGIN_TOKEN_HASH)).isEqualTo(TOKEN_HASH);
     }
 
     @Test
-    void 탈퇴한_회원의_토큰이면_기록하지_않는다() {
-        when(userRepository.existsByUserId(USER_ID)).thenReturn(false);
+    void 헤더가_없거나_Bearer_가_아니거나_세션이_없으면_기록하지_않는다() {
+        for (String authorization : new String[]{null, "Basic " + VALID_TOKEN, "Bearer unknown-token"}) {
+            MockHttpServletRequest request = requestAfter(authorization);
 
-        assertThat(loginUserIdAfter("Bearer " + jwtProvider.issue(USER_ID))).isNull();
+            assertThat(request.getAttribute(LoginUserArgumentResolver.LOGIN_USER_ID)).isNull();
+            assertThat(request.getAttribute(LoginTokenArgumentResolver.LOGIN_TOKEN_HASH)).isNull();
+        }
     }
 }

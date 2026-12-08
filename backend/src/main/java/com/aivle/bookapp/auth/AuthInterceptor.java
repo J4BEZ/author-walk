@@ -1,6 +1,5 @@
 package com.aivle.bookapp.auth;
 
-import com.aivle.bookapp.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -9,8 +8,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * 요청의 Bearer 토큰을 검증해 로그인한 회원 아이디를 요청 속성에 기록합니다. <br>
- * 요청을 막지는 않습니다. 로그인이 필요한지는 {@link LoginUser} 의 {@code required} 가 정합니다.
+ * 요청의 Bearer 토큰으로 세션을 찾아 회원 아이디와 토큰 해시를 요청 속성에 기록합니다. <br>
+ * 요청을 막지는 않습니다. 로그인이 필요한지는 {@link LoginUser}, {@link LoginToken} 이 정합니다.
  */
 @Component
 @RequiredArgsConstructor
@@ -19,8 +18,7 @@ public class AuthInterceptor implements HandlerInterceptor{
     // 띄어쓰기 까지 포함된 Bearer 접두사
     private static final String BEARER_PREFIX = "Bearer ";
 
-    private final JwtProvider jwtProvider;
-    private final UserRepository userRepository;
+    private final AuthTokenManager authTokenManager;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -30,12 +28,12 @@ public class AuthInterceptor implements HandlerInterceptor{
             return true;
         }
 
-        // token 추출 및 검증
+        // token 추출 및 세션 확인 (없거나 만료면 empty, 탈퇴 회원은 세션이 지워져 여기서 걸림)
         String token = header.substring(BEARER_PREFIX.length()).trim();
-        jwtProvider.verify(token)                                   // 서명, 만료 확인 (실패면 empty)
-                .map(TokenClaims::userId)
-                .filter(userRepository::existsByUserId)             // 탈퇴한 회원 필터링
-                .ifPresent(userId -> request.setAttribute(LoginUserArgumentResolver.LOGIN_USER_ID, userId));
+        authTokenManager.verify(token).ifPresent(session -> {
+            request.setAttribute(LoginUserArgumentResolver.LOGIN_USER_ID, session.userId());
+            request.setAttribute(LoginTokenArgumentResolver.LOGIN_TOKEN_HASH, session.tokenHash()); // 로그아웃용
+        });
         return true; // 막지 않음 (401 은 resolver 가 판단)
     }
 

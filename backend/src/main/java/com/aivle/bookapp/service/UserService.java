@@ -1,6 +1,6 @@
 package com.aivle.bookapp.service;
 
-import com.aivle.bookapp.auth.JwtProvider;
+import com.aivle.bookapp.auth.AuthTokenManager;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.repository.UserRepository;
@@ -18,7 +18,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtProvider jwtProvider;
+    private final AuthTokenManager authTokenManager;
     private final EntityManager entityManager;
 
     // USER-01. 회원가입 (POST /auth/signup)
@@ -51,12 +51,13 @@ public class UserService {
 
 
     // USER-02. 로그인 (POST /auth/login)
+    @Transactional // 세션을 저장하므로 쓰기
     public String login(String userId, String password) {
 
         User user = authenticate(userId, password);
 
-        // 인증 성공 후 JWT 발급 (sub = 회원 아이디)
-        return jwtProvider.issue(user.getUserId());
+        // 인증 성공 후 세션을 만들고 토큰 발급
+        return authTokenManager.issue(user.getUserId());
     }
 
     // 로그인 회원 및 비밀번호 검증
