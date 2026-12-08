@@ -34,3 +34,5 @@ api_key.txt
 
 # 표지 이미지 (서버가 저장하는 사용자 데이터, 서버 PC 에만 둠)
 frontend/server/covers/
+backend/covers/
+/covers/
