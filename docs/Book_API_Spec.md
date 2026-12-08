@@ -2,14 +2,14 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | v0.3 |
-| 갱신일 | 2026-12-07 |
+| 버전 | v0.4 |
+| 갱신일 | 2026-12-08 |
 | 기준 | `J4BEZ/author-walk` · PR #32 커밋 `6b41520` · PR #33 오류 응답 |
 | 목적 | 기존 React의 API 계약을 최대한 유지하면서 Spring Boot로 전환 |
 | 기본 URL | 현재 json-server `http://localhost:3000` · Spring Boot 연동 대상 `http://localhost:8080` |
 | 데이터 형식 | JSON, camelCase, UTF-8 |
 
-## 1. 필수 API 목록 (5개)
+## 1. 필수 API 목록 (6개)
 
 아래 표는 Spring Boot 전환 목표 계약이다.
 
@@ -20,6 +20,7 @@
 | BOOK-03 | POST | `/books` | 작품 등록 | 로그인 | 201, Book | `createBook(input, token)` |
 | BOOK-04 | PATCH | `/books/{id}` | 작품 부분 수정 및 AI 표지 저장 | 소유자 또는 admin | 200, Book | `updateBook()`, `saveCover()` |
 | BOOK-05 | DELETE | `/books/{id}` | 작품 삭제 | 소유자 또는 admin | 204 No Content | `deleteBook(id, token)` |
+| BOOK-06 | GET | `/mybooks` | 내 작품 전체 조회 | 로그인 | 200, Book[] | `getMyBooks(token)` (예정) |
 
 - `{id}`는 작품의 숫자 PK이며 Java에서는 `Long`으로 처리한다.
 - POST/PATCH는 `Content-Type: application/json`, 보호된 API는 `Authorization: Bearer <JWT>`를 사용한다.
@@ -167,6 +168,14 @@ Authorization: Bearer <JWT>
 - 성공 `204 No Content` (응답 본문 없음). 프론트는 성공 응답을 받으면 목록 상태에서 해당 작품을 제거한다.
 - 실패 `401`, `403`, `404`, `500`.
 
+### BOOK-06 — GET /mybooks
+
+- 구현 상태: 명세 추가, 백엔드와 프론트 연동은 구현 예정.
+- 요청: `Authorization: Bearer <JWT>` 필수. 요청 본문과 쿼리 파라미터는 없다.
+- 처리: 인증 토큰으로 회원을 식별하고, 해당 회원이 소유한 모든 작품을 조회한다. 관리자도 이 경로에서는 본인 작품을 조회한다.
+- 성공 `200 OK`: 2절의 공통 `Book` 형식으로 구성된 JSON 배열(`Book[]`). 등록한 작품이 없으면 `[]`를 반환한다. 페이지네이션과 서버 정렬 조건은 정의하지 않는다.
+- 실패: 토큰이 누락되었거나 유효하지 않으면 `401`, 내부 오류는 `500`. 응답 형식은 4절을 따른다.
+
 ## 4. 오류 응답 및 인증 정책
 
 | HTTP 상태 | 의미 | 예시 |
@@ -305,16 +314,18 @@ flowchart LR
 | 단계 | 구현 사항 |
 |---|---|
 | 1 | 기존 데이터 이관 정책과 PostgreSQL 스키마 마이그레이션 확정 |
-| 2 | GET 2개 API의 응답 DTO 및 오류 상태 매핑 검증 |
+| 2 | 작품 조회 API의 응답 DTO 및 오류 상태 매핑 검증 |
 | 3 | UserController 회원가입·로그인·내 정보 조회와 인증/인가 연동 후 작품 POST/PATCH/DELETE 구현 |
 | 4 | React `.env`에 `VITE_API_URL=http://localhost:8080` 설정, Vite 재시작, 허용할 Origin에 `http://localhost:5173` 추가; 배포 주소 별도 설정 |
 | 5 | 표지 파일 저장 및 `/covers` 제공, 좋아요 API 호환 및 E2E 테스트 |
+| 6 | `GET /mybooks`에서 로그인 회원의 소유 작품을 조회하고, 프론트 `/my-books` 화면에서 이 API를 호출하도록 연결 |
 
 권장 Controller 형태: 클래스에 `@RequestMapping("/books")`, 각각 `@GetMapping`, `@GetMapping("/{id}")`, `@PostMapping`, `@PatchMapping("/{id}")`, `@DeleteMapping("/{id}")`. 응답에는 Entity 직접 직렬화보다 DTO를 사용한다.
 
 ### 연동 검증 체크리스트
 
 - [ ] GET 목록 응답이 배열이며 검색/정렬, 빈 목록이 정상 동작한다.
+- [ ] 내 작품 조회는 로그인 회원의 작품만 반환한다. 다른 회원의 작품 제외, 빈 목록의 `200 []`, 토큰 누락·만료 시 `401`을 확인한다.
 - [ ] GET 상세 응답이 공통 Book 계약을 따르며 존재하지 않는 작품은 404다. 오류 메시지를 연동한 후 작품·회원 미존재 및 잘못된 경로의 `message`를 각각 확인한다. 좋아요 DTO를 연동한 후 집계값도 확인한다.
 - [ ] POST 등록 후 `id`는 숫자, `userId`는 토큰 주인이다. 좋아요 DTO 연동 후 새 작품의 집계값이 0인지 확인한다.
 - [ ] PATCH 제목만 변경하면 다른 필드는 유지된다.
