@@ -34,7 +34,7 @@ ${JSON.stringify({ title, author, content })}
 
 /**
  * 표지 생성 : OpenAI 요청 -> b64_json 확인 -> PNG Data URL 로 변환
- * @param {{ book: BookView, userApiKey: string, selectedQuality?: ImageQuality, signal?: AbortSignal }} options
+ * @param {{ book: Pick<BookView, 'title' | 'author' | 'content'>, userApiKey: string, selectedQuality?: ImageQuality, signal?: AbortSignal }} options
  * @returns {Promise<string>} coverImageUrl 에 저장할 PNG Data URL
  */
 export async function generateBookCover({ book, userApiKey, selectedQuality = 'medium', signal }) {

@@ -1,3 +1,4 @@
+import {useRef, useState} from "react";
 import {useParams, useNavigate} from "react-router-dom";
 import {useBookDetail, useBookLikes} from "../features/books/hooks/useBooks.js";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
@@ -13,11 +14,6 @@ import CoverImage from "../features/books/components/CoverImage.jsx";
 
 import "../styles/BookDetail.css";
 
-function alertError(e, fallback) {
-  console.error(e);
-  alert(e instanceof Error && e.cause === "NOT_OWNER" ? e.message : fallback);
-}
-
 /**
  * 작품 상세 페이지 : 한 권은 useBookDetail 로 불러오고, 삭제는 App 의 목록 훅 함수를 받아 씁니다
  * (그래야 삭제 결과가 목록 페이지에 바로 반영됨). 수정, 표지 변경은 수정 페이지 (/books/:id/edit) 에서
@@ -28,8 +24,10 @@ function BookDetail({removeBook}) {
   const navigate = useNavigate();
   const likes = useBookLikes();
 
-  const {book, loading, error} = useBookDetail(Number(id));
-  const {user} = useAuth();
+  const {user, token, clearAuth} = useAuth();
+  const {book, loading, error} = useBookDetail(id ?? "", token);
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
 
   if (loading || (!book && !error)) {
     return <p>작품을 불러오는 중입니다.</p>;
@@ -44,14 +42,33 @@ function BookDetail({removeBook}) {
 
   // 작품 삭제
   const handleDelete = async () => {
+    if (deletingRef.current) return;
     if (!confirm(`"${book.title}"을(를) 삭제할까요?`)) return;
+    if (!confirm("삭제한 작품은 복구할 수 없습니다. 정말 삭제할까요?")) return;
 
+    deletingRef.current = true;
+    setDeleting(true);
     try {
       await removeBook(book.id);
       alert("작품이 삭제되었습니다.");
       navigate("/main");
-    } catch (e) {
-      alertError(e, "삭제에 실패했어요");
+    } catch (error) {
+      switch (error?.cause?.status) {
+        case 401:
+          if (clearAuth(token)) alert("로그인이 만료됐어요. 다시 로그인한 뒤 삭제해 주세요.");
+          break;
+        case 403:
+          alert("이 작품을 삭제할 권한이 없습니다.");
+          break;
+        case 404:
+          alert("삭제할 작품을 찾을 수 없어요. 작품 목록을 확인해 주세요.");
+          break;
+        default:
+          alert("작품 삭제 중 오류가 발생했어요. 다시 시도해 주세요.");
+      }
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
     }
   };
 
@@ -79,8 +96,8 @@ function BookDetail({removeBook}) {
                   수정
                 </button>
 
-                <button type="button" onClick={handleDelete}>
-                  삭제
+                <button type="button" onClick={handleDelete} disabled={deleting}>
+                  {deleting ? "삭제 중..." : "삭제"}
                 </button>
               </div>
             )}

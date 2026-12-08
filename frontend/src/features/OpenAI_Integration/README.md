@@ -95,7 +95,7 @@ import SummaryBookCoverGenerator from './features/OpenAI_Integration/components/
 
 ## 공통 연결 시 주의점
 
-- `saveCover`는 부모에서 구현합니다. 예: `async (dataUrl) => setBook(await changeCover(book.id, dataUrl, credentials))`. 기존 도서 API에 연결하면 본인 확인 후 저장하며 작품 표지가 교체됩니다. 현재 App에는 연결되어 있지 않습니다.
+- 작품 수정 화면은 `App`에서 전달한 `changeCover`로 표지를 저장합니다. 작품 PATCH 요청에 `coverImageUrl`만 보내고 응답으로 받은 표지 경로를 화면에 반영합니다. 표지를 제거할 때는 값으로 `null`을 보냅니다.
 - 두 표지 생성 방식은 `gpt-image-2`를 사용하고, Base64 응답을 `data:image/png;base64,...`로 반환합니다. 이 문자열을 이미지 `src`나 기존 `coverImageUrl` 저장에 사용합니다.
 - 작품 정보가 바뀔 때 `key`를 변경해 이전 상태와 생성 요청을 정리합니다. 요약 기반 생성은 장르·요약을 수정해도 초기화되므로 진행 중 수정에 주의합니다. 브라우저 요청 취소가 과금 취소를 보장하지는 않습니다.
 - 키와 분석 결과는 화면 메모리에만 유지합니다. 브라우저 직접 입력이 키 보안을 보장하지는 않습니다.

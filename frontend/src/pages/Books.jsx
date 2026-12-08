@@ -17,28 +17,27 @@ import "../styles/font.css";
 import "../styles/Books.css";
 
 /**
- * 전체 작품 페이지
- * @param {{ booksState: BookListState }} props
+ * 작품 목록 페이지
+ * @param {{ booksState: Pick<BookListState, 'books' | 'loading' | 'error'>, title?: string, emptyMessage?: string, allowAuthorIdSearch?: boolean }} props
  */
-function Books({booksState}) {
+function Books({booksState, title = "전체 작품", emptyMessage = "검색 결과가 없습니다.", allowAuthorIdSearch = true}) {
   const navigate = useNavigate();
   const {books, loading, error} = booksState;
   const likes = useBookLikes();
 
-  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState({q: "", field: "titleAuthor"});
   const [sortBy, setSortBy] = useState("latest");
 
-  // 검색 + 정렬 : 제목, 작가에서 검색 (띄어쓰기 무시) 후 sortBy 순서로 (bookQuery.js)
-  const filteredBooks = queryBooks(books, {q: keyword, sort: sortBy});
+  const filteredBooks = queryBooks(books, {...search, sort: sortBy});
 
   return (
     <>
       <Header />
 
       <main className="books-page">
-        <h1>전체 작품</h1>
+        <h1>{title}</h1>
 
-        <SearchBar onSearch={setKeyword} />
+        <SearchBar onSearch={setSearch} allowAuthorIdSearch={allowAuthorIdSearch} />
 
         <div className="books-toolbar">
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
@@ -52,7 +51,7 @@ function Books({booksState}) {
         ) : error ? (
           <p>작품을 불러오지 못했습니다: {String(error)}</p>
         ) : filteredBooks.length === 0 ? (
-          <p>검색 결과가 없습니다.</p>
+          <p>{search.q ? "검색 결과가 없습니다." : emptyMessage}</p>
         ) : (
           <div className="books-grid">
             {filteredBooks.map((book) => (

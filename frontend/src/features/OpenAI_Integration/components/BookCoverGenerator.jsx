@@ -6,14 +6,14 @@ import { useBookCoverGenerator } from '../hooks/useBookCoverGenerator.js';
 
 import '../../../styles/BookCoverGenerator.css';
 
-/** @import { BookView } from '../books/types.js' */
+/** @import { BookView } from '../../books/types.js' */
 /** @import { ImageQuality } from '../api/openaiImageApi.js' */
 
 /**
  * 표지 생성 화면 : API 키, 품질 입력 -> 생성 -> 미리보기 -> 저장
- * @param {{ book: BookView, onSave: (dataUrl: string) => Promise<void> }} props
+ * @param {{ book: Pick<BookView, 'title' | 'author' | 'content'>, onSave: (dataUrl: string) => Promise<void>, saveDisabled?: boolean }} props
  */
-function BookCoverGenerator({ book, onSave }) {
+function BookCoverGenerator({ book, onSave, saveDisabled = false }) {
   const {
     userApiKey, setUserApiKey,
     selectedQuality, setSelectedQuality,
@@ -80,7 +80,7 @@ function BookCoverGenerator({ book, onSave }) {
             src={cover}
             alt={`${book.title} AI 생성 표지 미리보기`}
           />
-          <button type="button" className="cover-gen-save" onClick={saveCover} disabled={busy}>
+          <button type="button" className="cover-gen-save" onClick={saveCover} disabled={busy || saveDisabled}>
             {saving ? '저장 중…' : '이 표지 저장'}
           </button>
         </div>

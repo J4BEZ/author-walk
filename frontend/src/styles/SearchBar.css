@@ -1,6 +1,7 @@
 .search-bar {
   display: flex;
   align-items: center;
+  gap: 12px;
   width: calc(100% - 80px);
   height: 100px;
   margin: 0 auto;
@@ -9,6 +10,15 @@
   border-radius: 16px;
   background-color: #fff;
   box-sizing: border-box;
+}
+
+.search-bar select {
+  padding: 8px 6px;
+  border: 0;
+  border-right: 1px solid #dfe6dc;
+  background-color: transparent;
+  color: #384b34;
+  font: inherit;
 }
 
 .search-bar input {
@@ -33,4 +43,17 @@
   background: none;
   color: #809a78;
   cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .search-bar {
+    width: calc(100% - 32px);
+    height: 64px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .search-bar input {
+    font-size: 16px;
+  }
 }

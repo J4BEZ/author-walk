@@ -79,3 +79,11 @@ export async function logout(token) {
     expectedStatus: 204,
   });
 }
+
+export async function withdrawAccount(token) {
+  await request('/auth/me', {
+    method: 'DELETE',
+    token,
+    expectedStatus: 204,
+  });
+}

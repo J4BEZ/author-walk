@@ -21,7 +21,7 @@ function toMessage(e) {
 
 /**
  * 표지 생성 화면용 훅 : 입력값, 미리보기와 생성, 저장 함수를 돌려줍니다
- * @param {{ book: BookView, onSave: (dataUrl: string) => Promise<void> }} options
+ * @param {{ book: Pick<BookView, 'title' | 'author' | 'content'>, onSave: (dataUrl: string) => Promise<void> }} options
  * @returns {{
  *   userApiKey: string, setUserApiKey: import('react').Dispatch<import('react').SetStateAction<string>>,
  *   selectedQuality: ImageQuality, setSelectedQuality: import('react').Dispatch<import('react').SetStateAction<ImageQuality>>,
@@ -98,8 +98,8 @@ export function useBookCoverGenerator({ book, onSave }) {
     try {
       await onSave(cover);
       setMessage('도서 표지를 저장했습니다.');
-    } catch {
-      setError('표지 저장에 실패했습니다. 도서 서버 연결을 확인하고 다시 저장해 주세요.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '표지 저장에 실패했습니다.');
     } finally {
       busyRef.current = false;
       setSaving(false);

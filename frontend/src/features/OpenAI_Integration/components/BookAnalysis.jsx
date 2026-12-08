@@ -3,8 +3,8 @@ import { BOOK_ANALYSIS_LIMITS } from '../api/openaiBookAnalysisApi.js';
 import SummaryBookCoverGenerator from './SummaryBookCoverGenerator.jsx';
 import '../../../styles/BookAnalysis.css';
 
-/** @param {{ book: { title: string, author: string, content: string }, onSaveCover?: (dataUrl: string) => Promise<void> }} props */
-export default function BookAnalysis({ book, onSaveCover }) {
+/** @param {{ book: { title: string, author: string, content: string }, onSaveCover?: (dataUrl: string) => Promise<void>, coverSaveDisabled?: boolean }} props */
+export default function BookAnalysis({ book, onSaveCover, coverSaveDisabled = false }) {
   const { userApiKey, setUserApiKey, genre, setGenre, introduction, setIntroduction, summary, setSummary, warnings,
     analyzing, error, message, analyze } = useBookAnalysis({ book });
   const busy = analyzing;
@@ -71,6 +71,7 @@ export default function BookAnalysis({ book, onSaveCover }) {
         summary={summary}
         userApiKey={userApiKey}
         disabled={busy}
+        saveDisabled={coverSaveDisabled}
         onSave={onSaveCover}
       />
     </section>
