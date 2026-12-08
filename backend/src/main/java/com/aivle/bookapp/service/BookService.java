@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.aivle.bookapp.domain.Book;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -28,8 +30,28 @@ public class BookService {
 
     // BOOK-01. 전체 작품 조회 응답 DTO 반환
     public List<BookResponse> findAllResponse(String userId) {
-        return findAll().stream()
-                .map(book -> toResponse(book, userId))
+        List<Book> books = findAll();
+
+        // 전체 작품 ID 추출
+        List<Long> bookIds = books.stream()
+                .map(Book::getId)
+                .toList();
+
+        // 좋아요 개수 일괄 조회
+        Map<Long, Long> likeCounts =
+                bookLikeService.countLikesByBookIds(bookIds);
+
+        // 회원이 좋아요를 누른 작품 ID 일괄 조회
+        Set<Long> likedBookIds =
+                bookLikeService.findLikedBookIds(userId, bookIds);
+
+        // 작품 응답 DTO 변환
+        return books.stream()
+                .map(book -> new BookResponse(
+                        book,
+                        likeCounts.getOrDefault(book.getId(), 0L),
+                        likedBookIds.contains(book.getId())
+                ))
                 .toList();
     }
 
@@ -124,27 +146,6 @@ public class BookService {
         // TODO: DB 커밋 성공 후 관련 표지 파일 제거
     }
 
-    // 컴파일 오류 방지용 주석 처리
-/*
-    // V2 호환 API - 좋아요 증가 (POST /books/{id}/likes)
-    @Transactional
-    public Long increaseLikes(Long id) {
-        int updated = bookRepository.increaseLikes(id);
-        // TODO: BookService의 increaseLikes(Long id) 메서드를 제거
-        // TODO: BookLikeService에 toggleLike(Long bookId, String userId)를 구현
-        // 이 때, userId는 인증된 사용자의 로그인 ID!
-
-        if (updated == 0) {
-            throw new BookNotFoundException(id);
-        }
-
-        return findById(id).getLikes();
-        // TODO: 좋아요 총합이 필요한 부분에
-        // `bookLikeRepository.countByBook_Id(bookId)`를 호출해 
-        // 응답 DTO의 likes에 담도록 구현
-    }
-*/
-
     // 공통 비즈니스 로직 - 소유자 및 관리자 권한 검증
     private void validateOwnerOrAdmin(Book book, User user) {
         boolean isOwner = book.getUserId().equals(user.getUserId());
@@ -160,7 +161,7 @@ public class BookService {
 
         long likes = bookLikeService.countLikes(book.getId());
 
-        // TODO: 비로그인 사용자의 liked 반환 정책 협의
+        // 비로그인 사용자는 liked를 false로 반환
         boolean liked = userId != null
                 && bookLikeService.isLiked(book.getId(), userId);
 
