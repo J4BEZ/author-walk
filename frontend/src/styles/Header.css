@@ -271,6 +271,17 @@
   color: #d64545;
 }
 
-.header-dropdown .header-logout:hover {
+.header-dropdown .header-logout:hover:not(:disabled) {
   background-color: #fff2f2;
+}
+
+.header-dropdown .header-logout:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.header-logout-error {
+  margin: 0 14px 8px;
+  color: #d64545;
+  font-size: 13px;
 }

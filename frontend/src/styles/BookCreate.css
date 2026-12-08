@@ -16,9 +16,11 @@
   margin: 0 auto;
 }
 
-/* 왼쪽 / 오른쪽 카드 */
+/* 편집 카드 */
 .book-create-left,
-.book-create-right {
+.book-create-right,
+.book-edit-form,
+.book-edit-ai-tools {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -30,7 +32,8 @@
 }
 
 /* ===== 왼쪽: 작품 정보 ===== */
-.book-create-left h1 {
+.book-create-left h1,
+.book-edit-form h1 {
   margin: 0 0 28px;
   color: #111;
   font-size: 28px;
@@ -123,7 +126,8 @@
 }
 
 /* ===== 오른쪽: 작품 내용 ===== */
-.book-create-right h2 {
+.book-create-right h2,
+.book-edit-form h2 {
   margin: 0 0 20px;
   color: #111;
   font-size: 24px;
@@ -146,12 +150,34 @@
   text-align: right;
 }
 
-/* AI 섹션 공통 (AI 표지 생성 / AI 작품 분석) */
-.book-create-right .book-create-ai-section {
-  margin-top: 36px;
+.book-edit-layout {
+  display: grid;
+  gap: 28px;
+  max-width: 1360px;
+  margin: 0 auto;
 }
 
-.book-create-right .book-create-ai-section h2 {
+.book-edit-form-actions {
+  margin-top: 28px;
+}
+
+.book-edit-form-actions p {
+  margin: 0 0 12px;
+}
+
+.book-edit-form-actions .book-create-submit {
+  margin-top: 0;
+}
+
+/* AI 섹션 공통 (AI 표지 생성 / AI 작품 분석) */
+.book-edit-ai-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 28px;
+}
+
+.book-create-ai-section h2 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -162,7 +188,7 @@
   letter-spacing: 0;
 }
 
-.book-create-right .book-create-ai-section h2::before {
+.book-create-ai-section h2::before {
   content: "";
   width: 4px;
   height: 18px;
@@ -213,12 +239,109 @@
   box-shadow: none;
 }
 
-/* BookEdit에서 쓰는 '현재 적용된 표지' */
-.book-create-cover-preview {
-  margin-top: 32px;
+.book-registration {
+  box-sizing: border-box;
 }
 
-.book-create-cover-preview h3 {
+.book-registration-form {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.book-registration-title {
+  margin: 0 0 24px;
+  color: #1c281e;
+  font-size: clamp(26px, 4vw, 36px);
+  letter-spacing: -0.035em;
+}
+
+.book-registration .book-create-layout {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.book-registration .book-create-left,
+.book-registration .book-create-right {
+  position: static;
+  padding: clamp(20px, 3vw, 30px);
+}
+
+.book-registration-hint {
+  margin: 0;
+  color: #51634e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.book-registration-error {
+  margin: 0;
+  color: #a32929;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.book-registration [aria-invalid="true"] {
+  border-color: #a32929;
+}
+
+.book-registration .book-create-right h2 {
+  margin-bottom: 12px;
+  font-size: 17px;
+}
+
+.book-registration .book-create-content {
+  flex: 1;
+  height: auto;
+  min-height: 310px;
+}
+
+.book-registration .book-create-count {
+  color: #51634e;
+}
+
+.book-registration-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.book-registration-actions .book-create-submit {
+  width: auto;
+  min-width: 144px;
+  margin-top: 0;
+  padding: 0 24px;
+  background-color: #4e704a;
+}
+
+.book-registration-actions .book-create-submit:hover:not(:disabled) {
+  background-color: #3e5b3b;
+}
+
+@media (max-width: 760px) {
+  .book-registration .book-create-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .book-registration .book-create-content {
+    min-height: 260px;
+  }
+
+  .book-registration-actions .book-create-submit {
+    width: 100%;
+  }
+}
+
+/* BookEdit에서 쓰는 '현재 적용된 표지' */
+.book-create-cover-preview {
+  margin-bottom: 28px;
+}
+
+.book-create-cover-preview h2 {
   margin: 0 0 12px;
   color: #111;
   font-size: 18px;
@@ -236,6 +359,22 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
+.book-edit-cover-remove {
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid #c8d2c4;
+  border-radius: 8px;
+  background: #fff;
+  color: #384b34;
+  font: inherit;
+  cursor: pointer;
+}
+
+.book-edit-cover-remove:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* ===== 반응형 ===== */
 /* 화면이 충분히 클 때만 왼쪽 카드 고정 */
 @media (min-width: 901px) and (min-height: 860px) {
@@ -250,13 +389,20 @@
     padding: 28px 20px 60px;
   }
 
-  .book-create-layout {
+  .book-create-layout,
+  .book-edit-ai-tools {
     grid-template-columns: 1fr;
     gap: 20px;
   }
 
+  .book-edit-layout {
+    gap: 20px;
+  }
+
   .book-create-left,
-  .book-create-right {
+  .book-create-right,
+  .book-edit-form,
+  .book-edit-ai-tools {
     padding: 26px 22px;
   }
 }
@@ -266,11 +412,13 @@
     padding: 20px 12px 48px;
   }
 
-  .book-create-left h1 {
+  .book-create-left h1,
+  .book-edit-form h1 {
     font-size: 24px;
   }
 
-  .book-create-right h2 {
+  .book-create-right h2,
+  .book-edit-form h2 {
     font-size: 22px;
   }
 

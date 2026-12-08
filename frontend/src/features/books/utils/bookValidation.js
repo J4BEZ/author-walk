@@ -15,11 +15,11 @@ import { removeZeroWidthChars } from '#src/utils/processing/text.js';
 /**
  * 책 필드별 글자 수 제한 (예시)
  * title: 1 ~ 100자
- * description: 1 ~ 500자
+ * description: 0 ~ 500자
 */
 export const BOOK_STR_LENGTH_LIMIT = {
   title: { min: 1, max: 100 },
-  description: { min: 1, max: 500 },
+  description: { min: 0, max: 500 },
 };
 
 //# region <- 이거 붙여서 쓰면, vscode에서 볼 때 코드 영역 나누기, 접기/펼치기 가능해요
@@ -33,14 +33,12 @@ export const BOOK_STR_LENGTH_LIMIT = {
  * @returns {string | null} 통과하면 null, 아니면 안내 문구 반환
  */
 export function validateBookTitle(title) {
-
-    if (isBlank(title)) return '작품 제목을 입력해주세요';
-    if (!isLengthBetween(title, BOOK_STR_LENGTH_LIMIT.title.min, BOOK_STR_LENGTH_LIMIT.title.max)) {
-        return `작품 제목은 ${BOOK_STR_LENGTH_LIMIT.title.min}~${BOOK_STR_LENGTH_LIMIT.title.max}자여야 합니다`;
-    }
-    if (hasInvalidChars(title)) return '작품 제목에 사용할 수 없는 문자가 포함되어 있습니다.';
-
-    return null;
+  if (isBlank(title)) return '작품 제목을 입력해 주세요.';
+  if (/[\r\n\u2028\u2029]/.test(title)) return '작품 제목은 한 줄로 입력해 주세요.';
+  const { min, max } = BOOK_STR_LENGTH_LIMIT.title;
+  if (!isLengthBetween(title, min, max)) return `작품 제목은 ${min}~${max}자로 입력해 주세요.`;
+  if (hasInvalidChars(title)) return '작품 제목에 사용할 수 없는 문자가 포함되어 있습니다.';
+  return null;
 }
 
 
@@ -52,7 +50,8 @@ export function validateBookTitle(title) {
  * @returns {string | null}
  */
 export function validateBookDescription(description) {
-  if (!isLengthBetween(description, BOOK_STR_LENGTH_LIMIT.description.min, BOOK_STR_LENGTH_LIMIT.description.max)) return `작품 소개는 ${BOOK_STR_LENGTH_LIMIT.description.min}~${BOOK_STR_LENGTH_LIMIT.description.max}자 사이로 입력해 주세요.`;
+  const { min, max } = BOOK_STR_LENGTH_LIMIT.description;
+  if (!isLengthBetween(description, min, max)) return `작품 소개는 ${max}자 이하로 입력해 주세요.`;
   if (hasInvalidChars(description)) return '작품 소개에 사용할 수 없는 문자가 포함되어 있습니다.';
   return null;
 }

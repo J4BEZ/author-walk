@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { login as apiLogin, getMe } from '../api/authApi.js';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { login as apiLogin, logout as apiLogout, getMe } from '../api/authApi.js';
 
 const TOKEN_KEY = 'author-walk-token';
 
@@ -42,6 +42,7 @@ export function useAuthState() {
 
   // 토큰 정보 : 함수를 넘겨 처음 한 번만 localStorage 에서 읽음
   const [token, setToken] = useState(readToken);
+  const currentToken = useRef(token);
 
   // { userId } 또는 null, 현재 로그인된 User 정보
   const [user, setUser] = useState(/** @type {{ userId: string, role: string } | null} */ (null));
@@ -53,32 +54,41 @@ export function useAuthState() {
   // 이때 user 가 null 이라고 "로그아웃 상태" 로 그리면 '로그인' 버튼이 잠깐 보였다 바뀜
   const checking = token !== null && checkedToken !== token;
 
+  const clearAuth = useCallback((expectedToken) => {
+    if (currentToken.current !== expectedToken) return false;
+
+    currentToken.current = null;
+    removeToken();
+    setToken(null);
+    setUser(null);
+    setCheckedToken(null);
+    return true;
+  }, []);
+
   // token 이 생기면 (새로고침, 로그인) getMe 로 주인을 확인해 user 를 채움
   useEffect(() => {
     if (!token) return;
-    let ignore = false; // 이 요청이 아직 유효한가 (token 이 바뀌거나 로그아웃하면 true)
+    let ignore = false;
+    const isCurrent = () => !ignore && currentToken.current === token;
 
     const fetchMe = async () => {
       try {
         const me = await getMe(token);
-        if (!ignore) setUser(me);
+        if (isCurrent()) setUser(me);
       } catch (e) {
-        if (ignore) return;
         // 401 : 토큰이 만료되었거나 무효 -> 로그아웃 상태로 정리
         // 그 밖의 실패 (시간 초과, 네트워크) 는 토큰을 그대로 둠 (서버가 느릴 뿐 토큰은 멀쩡할 수 있음)
-        if (e instanceof Error && e.cause?.status === 401) {
-          removeToken();
-          setToken(null);
-          setUser(null);
+        if (isCurrent() && e instanceof Error && e.cause?.status === 401) {
+          clearAuth(token);
         }
       } finally {
-        if (!ignore) setCheckedToken(token); // 성공이든 실패든 이 토큰은 확인 끝
+        if (isCurrent()) setCheckedToken(token); // 성공이든 실패든 이 토큰은 확인 끝
       }
     };
 
     fetchMe();
     return () => { ignore = true; }; // 늦게 도착한 이전 요청의 결과는 무시
-  }, [token]);
+  }, [token, clearAuth]);
 
   const login = async (userId, password) => {
     // 로그인 요청하여 token 받기
@@ -86,17 +96,22 @@ export function useAuthState() {
 
     // 토큰 저장 (State + localStorage)
     // user 채우기는 token 이 바뀌면 실행되는 useEffect 에서 한 번만 (새로고침 때와 같은 길)
+    currentToken.current = token;
     saveToken(token);
     setToken(token);
   };
 
-  const logout = () => {
-    // 토큰, user 모두 비우기
-    removeToken();
-    setToken(null);
-    setUser(null);
-    
+  const logout = async () => {
+    if (token) {
+      try {
+        await apiLogout(token);
+      } catch (e) {
+        if (!(e instanceof Error) || e.cause?.status !== 401) throw e;
+      }
+    }
+
+    clearAuth(token);
   };
 
-  return { token, user, checking, login, logout };
+  return { token, user, checking, login, logout, clearAuth };
 }

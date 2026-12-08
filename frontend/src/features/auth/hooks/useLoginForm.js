@@ -24,15 +24,19 @@ export function useLoginForm({ onSuccess } = {}) {
     e.preventDefault();
     if (submitting) return; // 두 번 눌러도 요청은 한 번
 
-    // 로그인에서는 가입 규칙으로 검사하지 않음 (규칙이 바뀌어도 예전 계정이 들어올 수 있도록)
-    if (!form.userId.trim() || !form.password) {
-      setError('아이디와 비밀번호를 입력해 주세요.');
+    const userId = form.userId.trim();
+    if (!userId) {
+      setError('아이디를 입력해 주세요.');
+      return;
+    }
+    if (!form.password) {
+      setError('비밀번호를 입력해 주세요.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await login(form.userId.trim(), form.password);
+      await login(userId, form.password);
       onSuccess?.();
     } catch (err) {
       // 401 : 서버가 보낸 '아이디 또는 비밀번호가 맞지 않습니다.' (어느 칸이 틀렸는지는 일부러 알려 주지 않음)

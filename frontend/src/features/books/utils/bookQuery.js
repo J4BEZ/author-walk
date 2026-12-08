@@ -20,12 +20,14 @@ const titleCollator = new Intl.Collator('ko', { numeric: true });
   * 'title' - 책 제목
   * 'titleContent' - 책 제목 및 내용
   * 'author' - 책 저자
+  * 'userId' - 작품 소유자 계정 아이디
   * 'titleAuthor' - 책 제목 및 저자
   */
 export const SEARCH_FIELDS = {
   title: ['title'],
   titleContent: ['title', 'content'],
   author: ['author'],
+  userId: ['userId'],
   titleAuthor: ['title', 'author']
 };
 
@@ -93,11 +95,12 @@ export function filterBooks(
 
     // 주어진 설정으로 검색할 필드와 키워드 결정
     const fields = SEARCH_FIELDS[field] ?? SEARCH_FIELDS.titleAuthor;
-    const keyword = q.trim().toLowerCase();
+    const keyword = q.trim();
 
     // 검색어가 포함된 책만 남김
     result = result.filter((book) =>
       fields.some((f) => {
+        if (f === 'userId') return book.userId === keyword;
         const ignoreSpaces = SPACE_INSENSITIVE_FIELDS.includes(f);
         return toComparable(book[f], ignoreSpaces)
         .includes(toComparable(keyword, ignoreSpaces));

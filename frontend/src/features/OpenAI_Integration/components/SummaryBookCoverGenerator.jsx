@@ -4,9 +4,9 @@ import { useSummaryBookCoverGenerator } from '../hooks/useSummaryBookCoverGenera
 /**
  * 부모는 작품·장르·요약이 바뀌면 key를 바꿔 이전 미리보기와 요청을 초기화합니다.
  * @param {{ title: string, author: string, genre: string, summary: string, userApiKey: string,
- * disabled?: boolean, onSave?: (dataUrl: string) => Promise<void> }} props
+ * disabled?: boolean, saveDisabled?: boolean, onSave?: (dataUrl: string) => Promise<void> }} props
  */
-export default function SummaryBookCoverGenerator({ title, author, genre, summary, userApiKey, disabled = false, onSave }) {
+export default function SummaryBookCoverGenerator({ title, author, genre, summary, userApiKey, disabled = false, saveDisabled = false, onSave }) {
   const { selectedQuality, setSelectedQuality, cover, generating, saving, error, message, generate, save } =
     useSummaryBookCoverGenerator({ title, author, genre, summary, userApiKey, onSave });
   const busy = generating || saving;
@@ -33,10 +33,10 @@ export default function SummaryBookCoverGenerator({ title, author, genre, summar
       {cover && (
         <div>
           <img src={cover} alt={`${title} 장르·요약 기반 표지 미리보기`} width={280} />
-          {onSave && <button type="button" onClick={save} disabled={busy || disabled}>
+          {onSave && <button type="button" onClick={save} disabled={busy || disabled || saveDisabled}>
             {saving ? '저장 중…' : '이 요약 기반 표지 저장'}
           </button>}
-          {onSave && <p>저장하면 현재 작품 표지가 교체됩니다. 위 본인 확인란의 아이디와 비밀번호가 필요합니다.</p>}
+          {onSave && <p>저장하면 현재 작품 표지가 교체됩니다.</p>}
         </div>
       )}
     </section>

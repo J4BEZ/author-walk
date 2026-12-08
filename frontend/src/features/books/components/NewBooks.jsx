@@ -2,8 +2,8 @@ import "#src/styles/NewBooks.css";
 import BookLikeButton from "./BookLikeButton.jsx";
 import CoverImage from "./CoverImage.jsx";
 
-function NewBooks({books, onSelect, likes}) {
-  const newBooks = [...books]
+function NewBooks({books, onSelect, likes, showSearchResults = false}) {
+  const shownBooks = showSearchResults ? books : [...books]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 5);
 
@@ -11,17 +11,17 @@ function NewBooks({books, onSelect, likes}) {
     <section className="new-books">
       <div className="new-books-header">
         <div className="new-books-title">
-          <h2>이번 주 신작</h2>
-          <span className="new-books-badge">NEW</span>
+          <h2>{showSearchResults ? "검색 결과" : "이번 주 신작"}</h2>
+          {!showSearchResults && <span className="new-books-badge">NEW</span>}
         </div>
         <a href="/books">더 보러가기 →</a>
       </div>
 
-      {newBooks.length === 0 ? (
-        <p>등록된 작품이 없습니다.</p>
+      {shownBooks.length === 0 ? (
+        <p>{showSearchResults ? "검색 결과가 없습니다." : "등록된 작품이 없습니다."}</p>
       ) : (
         <div className="new-books-list">
-          {newBooks.map((book) => (
+          {shownBooks.map((book) => (
             <div key={book.id} className="new-book-item">
               <button
                 type="button"

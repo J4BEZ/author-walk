@@ -35,12 +35,13 @@ function Main({booksState}) {
   const {user, checking} = useAuth();
 
   // 이 페이지의 검색어 (다른 페이지의 검색과 서로 영향을 주지 않도록 페이지마다 따로 둠)
-  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState({q: "", field: "titleAuthor"});
 
   // 검색어가 없으면 기본 보기 (이번 주 신작), 있으면 전체 목록에서 검색한 결과
-  const shownBooks = isBlank(keyword)
+  const hasSearch = !isBlank(search.q);
+  const shownBooks = !hasSearch
     ? defaultView(booksState.books)
-    : queryBooks(booksState.books, {q: keyword});
+    : queryBooks(booksState.books, search);
 
   return (
     <>
@@ -59,9 +60,10 @@ function Main({booksState}) {
             <Link to="/login">로그인하고 글쓰기 →</Link>
           </section>
         )}
-        <SearchBar onSearch={setKeyword} />
+        <SearchBar onSearch={setSearch} />
         <NewBooks
           books={shownBooks}
+          showSearchResults={hasSearch && search.field === "userId"}
           onSelect={(id) => navigate(`/books/${id}`)}
           likes={likes}
         />

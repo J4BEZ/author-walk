@@ -9,6 +9,8 @@ function Header() {
   const isLoggedIn = Boolean(user);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const menuRef = useRef(null);
 
   const toggleMenu = () => {
@@ -42,11 +44,19 @@ function Header() {
     };
   }, []);
 
-  // 로그아웃
   const handleLogout = async () => {
-    closeMenu();
-    await logout();
-    navigate("/main");
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await logout();
+      closeMenu();
+      navigate("/main");
+    } catch {
+      setLogoutError("다시 시도해 주세요.");
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -117,9 +127,11 @@ function Header() {
                   <button
                     type="button"
                     className="header-logout"
-                    onClick={handleLogout}>
-                    로그아웃
+                    onClick={handleLogout}
+                    disabled={loggingOut}>
+                    {loggingOut ? "로그아웃 중…" : "로그아웃"}
                   </button>
+                  {logoutError && <p className="header-logout-error" role="alert">{logoutError}</p>}
                 </div>
               )}
             </div>

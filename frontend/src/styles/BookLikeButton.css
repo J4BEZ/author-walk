@@ -18,19 +18,20 @@
     transform 0.1s;
 }
 
-/* 하트: 평소엔 빈 하트, hover 땐 채운 하트 */
 .book-like-heart::before {
   content: "♡";
   font-size: 16px;
 }
 
-.book-like-button:hover:not(:disabled) {
+.book-like-button:hover:not(:disabled),
+.book-like-button[aria-pressed="true"] {
   border-color: #f0b4b4;
   background-color: #fdf0f0;
   color: #d64545;
 }
 
-.book-like-button:hover:not(:disabled) .book-like-heart::before {
+.book-like-button:hover:not(:disabled) .book-like-heart::before,
+.book-like-button[aria-pressed="true"] .book-like-heart::before {
   content: "♥";
 }
 

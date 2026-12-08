@@ -26,10 +26,11 @@ export function toApiUrl(path) {
  * @property {string} [method]  기본 'GET',  |  'POST', 'PATCH', 'DELETE' 등 HTTP 메서드
  * @property {object} [body]  있으면 JSON 으로 바꿔 보냄
  * @property {string | null} [token]  있으면 Authorization: Bearer 헤더로 보냄
+ * @property {number} [expectedStatus]  지정하면 이 상태 코드만 성공으로 처리
  */
 
 /**
- * 서버에 요청하고 응답 본문을 객체로 돌려줍니다
+ * 서버에 요청하고 JSON 응답을 읽습니다. 204 응답은 undefined를 반환합니다.
  *
  * 실패 응답 (400, 401, 404 ...) 이면 서버가 보낸 본문을 읽어 에러에 담아 던집니다
  * - message : 본문의 message (없으면 '요청 실패 (상태 코드)')
@@ -41,7 +42,7 @@ export function toApiUrl(path) {
  * @param {RequestOptions} [options]
  * @returns {Promise<any>}
  */
-export async function request(path, { method = 'GET', body, token } = {}) {
+export async function request(path, { method = 'GET', body, token, expectedStatus } = {}) {
   /** @type {Record<string, string>} */
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
@@ -62,6 +63,13 @@ export async function request(path, { method = 'GET', body, token } = {}) {
     });
   }
 
+  if (expectedStatus !== undefined && res.status !== expectedStatus) {
+    throw new Error(`예상한 응답은 ${expectedStatus}인데 ${res.status}를 받았습니다.`, {
+      cause: { status: res.status, expectedStatus },
+    });
+  }
+
+  if (res.status === 204) return;
   return res.json();
 }
 
