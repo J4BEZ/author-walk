@@ -25,11 +25,10 @@ function Books({booksState}) {
   const {books, loading, error} = booksState;
   const likes = useBookLikes();
 
-  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState({q: "", field: "titleAuthor"});
   const [sortBy, setSortBy] = useState("latest");
 
-  // 검색 + 정렬 : 제목, 작가에서 검색 (띄어쓰기 무시) 후 sortBy 순서로 (bookQuery.js)
-  const filteredBooks = queryBooks(books, {q: keyword, sort: sortBy});
+  const filteredBooks = queryBooks(books, {...search, sort: sortBy});
 
   return (
     <>
@@ -38,7 +37,7 @@ function Books({booksState}) {
       <main className="books-page">
         <h1>전체 작품</h1>
 
-        <SearchBar onSearch={setKeyword} />
+        <SearchBar onSearch={setSearch} />
 
         <div className="books-toolbar">
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>

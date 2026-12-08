@@ -3,17 +3,24 @@ import "../styles/SearchBar.css";
 
 function SearchBar({onSearch}) {
   const [keyword, setKeyword] = useState("");
+  const [field, setField] = useState("titleAuthor");
+  const searchingById = field === "userId";
 
   const handleSearch = (e) => {
     e.preventDefault();
-    onSearch(keyword.trim());
+    onSearch({q: keyword.trim(), field});
   };
 
   return (
     <form className="search-bar" onSubmit={handleSearch}>
+      <select aria-label="작품 검색 기준" value={field} onChange={(e) => setField(e.target.value)}>
+        <option value="titleAuthor">제목·작가명</option>
+        <option value="userId">작가 아이디</option>
+      </select>
       <input
         type="text"
-        placeholder="제목, 작가명을 검색하세요."
+        aria-label={searchingById ? "작가 아이디" : "제목 또는 작가명"}
+        placeholder={searchingById ? "작가 아이디 입력" : "제목, 작가명을 검색하세요."}
         value={keyword}
         onChange={(e) => setKeyword(e.target.value)}
       />
