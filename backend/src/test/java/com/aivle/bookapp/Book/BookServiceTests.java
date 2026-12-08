@@ -1,4 +1,4 @@
-package com.aivle.bookapp;
+package com.aivle.bookapp.Book;
 
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.User;
@@ -9,11 +9,9 @@ import com.aivle.bookapp.repository.UserRepository;
 import com.aivle.bookapp.service.BookService;
 import com.aivle.bookapp.service.UserService;
 import com.aivle.bookapp.service.BookLikeService;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,7 +19,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 @SpringBootTest
 @Transactional
-class ServiceIntegrationTests {
+class BookServiceTests {
 
     @Autowired
     BookService bookService;
@@ -34,12 +32,6 @@ class ServiceIntegrationTests {
 
     @Autowired
     UserRepository userRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private EntityManager entityManager;
 
     // 작품 응답 DTO 출력용 공통 메서드
     private void printBookResponse(BookResponse response) {
@@ -260,22 +252,13 @@ class ServiceIntegrationTests {
     void bookListResponseTest() {
         String userId = "admin";
 
-        System.out.println("\n===== 전체 작품 조회 DTO 테스트 =====");
-        System.out.println("요청 회원: " + userId);
-
         var books = bookService.findAll();
         var responses = bookService.findAllResponse(userId);
 
-        System.out.println("DB 조회 작품 수: " + books.size());
-        System.out.println("DTO 응답 작품 수: " + responses.size());
-
+        assertThat(responses).isNotEmpty();
         assertThat(responses).hasSameSizeAs(books);
 
         for (var response : responses) {
-            System.out.println("\n[작품 " + response.getId() + "]");
-            printBookResponse(response);
-            System.out.println("------------------------------");
-
             assertThat(response.getId()).isNotNull();
             assertThat(response.getTitle()).isNotBlank();
 
@@ -285,99 +268,73 @@ class ServiceIntegrationTests {
             assertThat(response.isLiked())
                     .isEqualTo(bookLikeService.isLiked(response.getId(), userId));
         }
-
-        System.out.println("\n[PASS] 전체 작품 조회 DTO 검증 성공");
-        System.out.println("==============================");
-    }
-
-    @Test
-    void toggleLikeTest() {
-        var book = bookService.findById(1L);
-        var user = userService.findByUserId("admin");
-
-        Long bookId = book.getId();
-        String userId = user.getUserId();
-
-        System.out.println("\n===== 좋아요 토글 테스트 =====");
-        System.out.println("작품 ID: " + bookId);
-        System.out.println("작품 제목: " + book.getTitle());
-        System.out.println("요청 회원: " + userId);
-
-        boolean beforeLiked = bookLikeService.isLiked(bookId, userId);
-        long beforeLikes = bookLikeService.countLikes(bookId);
-
-        System.out.println("\n[변경 전]");
-        System.out.println("liked: " + beforeLiked);
-        System.out.println("likes: " + beforeLikes);
-
-        var result = bookLikeService.toggleLike(bookId, userId);
-
-        System.out.println("\n[첫 번째 토글 후]");
-        System.out.println("liked: " + result.isLiked());
-        System.out.println("likes: " + result.getLikes());
-
-        assertThat(result.isLiked()).isEqualTo(!beforeLiked);
-        assertThat(result.getLikes())
-                .isEqualTo(beforeLiked ? beforeLikes - 1 : beforeLikes + 1);
-
-        var restored = bookLikeService.toggleLike(bookId, userId);
-
-        System.out.println("\n[두 번째 토글 후]");
-        System.out.println("liked: " + restored.isLiked());
-        System.out.println("likes: " + restored.getLikes());
-
-        assertThat(restored.isLiked()).isEqualTo(beforeLiked);
-        assertThat(restored.getLikes()).isEqualTo(beforeLikes);
-
-        System.out.println("\n[PASS] 좋아요 토글 테스트 성공");
-        System.out.println("==============================");
     }
 
     @Test
     void anonymousBookResponseTest() {
         Long bookId = 1L;
 
-        System.out.println("\n===== 비로그인 사용자 조회 테스트 =====");
-
-        var member = bookService.findByIdResponse(bookId, "admin");
-
-        System.out.println("\n[로그인 사용자 상세 조회]");
-        System.out.println("요청 회원: admin");
-        printBookResponse(member);
-
         var response = bookService.findByIdResponse(bookId, null);
-
-        System.out.println("\n[비로그인 사용자 상세 조회]");
-        System.out.println("요청 회원: null");
-        printBookResponse(response);
 
         assertThat(response.getId()).isEqualTo(bookId);
         assertThat(response.isLiked()).isFalse();
         assertThat(response.getLikes())
                 .isEqualTo(bookLikeService.countLikes(bookId));
 
-        System.out.println("\n[로그인 및 비로그인 응답 비교]");
-        System.out.println("로그인 likes: " + member.getLikes());
-        System.out.println("비로그인 likes: " + response.getLikes());
-        System.out.println("로그인 liked: " + member.isLiked());
-        System.out.println("비로그인 liked: " + response.isLiked());
-
         var responses = bookService.findAllResponse(null);
 
-        System.out.println("\n[비로그인 사용자 전체 조회]");
-        System.out.println("전체 작품 수: " + responses.size());
-
+        assertThat(responses).isNotEmpty();
         assertThat(responses).hasSameSizeAs(bookService.findAll());
 
         for (var book : responses) {
-            System.out.println("\n[작품 " + book.getId() + "]");
-            printBookResponse(book);
-
             assertThat(book.isLiked()).isFalse();
+            assertThat(book.getLikes())
+                    .isEqualTo(bookLikeService.countLikes(book.getId()));
         }
+    }
 
-        System.out.println("\n[PASS] 비로그인 사용자 조회 검증 성공");
-        System.out.println("==============================");
+    @Test
+    void batchBookListResponseTest() {
+        String userId = "admin";
+
+        // 좋아요가 있는 작품 생성
+        Book firstBook = new Book();
+        firstBook.setTitle("좋아요 있는 작품");
+        firstBook.setAuthor("테스트 작가");
+        firstBook.setContent("테스트 본문");
+
+        var first = bookService.create(firstBook, userId);
+
+        bookLikeService.toggleLike(first.getId(), userId);
+
+        // 좋아요가 없는 작품 생성
+        Book secondBook = new Book();
+        secondBook.setTitle("좋아요 없는 작품");
+        secondBook.setAuthor("테스트 작가");
+        secondBook.setContent("테스트 본문");
+
+        var second = bookService.create(secondBook, userId);
+
+        // 전체 작품 일괄 조회
+        var responses = bookService.findAllResponse(userId);
+
+        // 좋아요가 있는 작품 검증
+        assertThat(responses)
+                .filteredOn(book -> book.getId().equals(first.getId()))
+                .singleElement()
+                .satisfies(book -> {
+                    assertThat(book.getLikes()).isEqualTo(1L);
+                    assertThat(book.isLiked()).isTrue();
+                });
+
+        // 좋아요가 없는 작품 검증
+        assertThat(responses)
+                .filteredOn(book -> book.getId().equals(second.getId()))
+                .singleElement()
+                .satisfies(book -> {
+                    assertThat(book.getLikes()).isZero();
+                    assertThat(book.isLiked()).isFalse();
+                });
     }
 
     @Test
