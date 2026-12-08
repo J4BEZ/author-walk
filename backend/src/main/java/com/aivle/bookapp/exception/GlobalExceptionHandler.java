@@ -198,7 +198,7 @@ public class GlobalExceptionHandler {
      * BookNotFoundException 혹은 UserNotFoundException 을 404로 반환합니다.
      *
      * @param e 작품 또는 회원을 찾지 못했을 때 발생한 예외
-     * @return 404 와 빈 응답 ({@code {}})
+     * @return 404 와 예외 메시지 (예 : "작품을 찾을 수 없습니다. id: 1")
      */
     @ExceptionHandler({
             BookNotFoundException.class,
@@ -208,11 +208,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ApiErrorResponse.empty());
-
-        // 404에 메시지를 추가할 경우, 아래와 같이 교체할 수 있습니다.
-        //      .body(ApiErrorResponse.of(e.getMessage()));
-
+                .body(ApiErrorResponse.of(e.getMessage()));
     }
 
     // ---- 409 ----
@@ -274,7 +270,7 @@ public class GlobalExceptionHandler {
                     .status(status)
                     .headers(errorResponse.getHeaders())    // 405의 경우 Allow 헤더 등
                     .body(status.value() == 404
-                        ? ApiErrorResponse.empty()          // API 명세: 404는 빈 응답 {}
+                        ? ApiErrorResponse.of("요청 경로를 찾을 수 없습니다.")    // 등록되지 않은 경로 기본 문구
                         : ApiErrorResponse.of("요청을 처리할 수 없습니다.")
                     );
         }
