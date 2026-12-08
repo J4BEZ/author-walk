@@ -2,14 +2,14 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | v0.4 |
+| 버전 | v0.5 |
 | 갱신일 | 2026-12-08 |
 | 기준 | `J4BEZ/author-walk` · PR #32 커밋 `6b41520` · PR #33 오류 응답 |
 | 목적 | 기존 React의 API 계약을 최대한 유지하면서 Spring Boot로 전환 |
 | 기본 URL | 현재 json-server `http://localhost:3000` · Spring Boot 연동 대상 `http://localhost:8080` |
 | 데이터 형식 | JSON, camelCase, UTF-8 |
 
-## 1. 필수 API 목록 (6개)
+## 1. 필수 API 목록 (8개)
 
 아래 표는 Spring Boot 전환 목표 계약이다.
 
@@ -21,6 +21,8 @@
 | BOOK-04 | PATCH | `/books/{id}` | 작품 부분 수정 및 AI 표지 저장 | 소유자 또는 admin | 200, BookResponse | `updateBook()`, `saveCover()` |
 | BOOK-05 | DELETE | `/books/{id}` | 작품 삭제 | 소유자 또는 admin | 204 No Content | `deleteBook(id, token)` |
 | BOOK-06 | GET | `/books/mine` | 내 작품 전체 조회 | 로그인 | 200, BookResponse[] | `getMyBooks(token)` (예정) |
+| BOOK-07 | POST | `/books/summary` | 작품 내용 요약 및 분석 | 로그인 | 200, BookAnalysisResponse | 구현 예정 |
+| BOOK-08 | POST | `/books/cover/generate` | 요약 기반 AI 표지 이미지 생성 | 로그인 + AI 표지 생성 권한 | 200, CoverGenerationResponse | 구현 예정 |
 
 - `{id}`는 작품의 숫자 PK이며 Java에서는 `Long`으로 처리한다.
 - POST/PATCH는 `Content-Type: application/json`, 보호된 API는 `Authorization: Bearer <JWT>`를 사용한다.
@@ -176,6 +178,30 @@ Authorization: Bearer <JWT>
 - 성공 `200 OK`: 2절의 공통 `Book` 형식으로 구성된 JSON 배열(`Book[]`). 등록한 작품이 없으면 `[]`를 반환한다. 페이지네이션과 서버 정렬 조건은 정의하지 않는다.
 - 실패: 토큰이 누락되었거나 유효하지 않으면 `401`, 내부 오류는 `500`. 응답 형식은 4절을 따른다.
 
+### BOOK-07 — POST /books/summary
+
+- 구현 예정. 작품 등록·수정 화면에서 편집 중인 원고를 백엔드에 보내 요약한다. 작품 ID 없이 호출할 수 있다.
+- 헤더는 `Authorization: Bearer <token>`과 `Content-Type: application/json`을 사용한다. Bearer 토큰은 서버 세션으로 검증한다.
+- 요청 본문은 `title`(작품 제목)과 `content`(작품 본문)를 문자열로 받는다. 두 필드 모두 필수이며 공백만 입력하면 `400`을 반환한다. 본문 길이 상한은 구현 시 확정한다.
+- 서버는 `OPENAI_API_KEY`로 외부 AI를 호출한다. 성공 시 `200 OK`와 아래 필드를 반환한다. 응답은 기존 작품 분석 화면에서 사용하는 형식에 맞춘다.
+
+| 응답 필드 | 타입 | 의미 |
+|---|---|---|
+| `genre` | string | 작품 장르, 최대 100자 |
+| `introduction` | string | 독자용 작품 소개, 최대 500자 |
+| `summary` | string | 표지 제작용 요약, 최대 2,000자 |
+| `warnings` | string[] | 분석 결과의 주의 사항, 최대 5개 및 항목당 300자. 없으면 `[]` |
+
+### BOOK-08 — POST /books/cover/generate
+
+- 구현 예정. 작품 등록·수정 화면에서 BOOK-07의 요약 또는 사용자가 편집한 요약으로 표지 이미지 한 장을 생성한다. 작품 ID 없이 호출할 수 있다.
+- BOOK-07과 동일한 헤더를 사용한다. 서버는 로그인 회원을 식별하고 AI 표지 생성 권한 및 적용 중인 생성 한도를 확인한 뒤 `OPENAI_API_KEY`로 외부 AI를 호출한다. 구독과 생성량 차감 기준은 [구독 기반 AI 표지 생성 기획안](docs_planning/businessTOBE.md)에서 확정한다.
+- 요청 본문의 `title`, `author`, `genre`, `summary`는 필수 문자열이다. `title`과 `author`는 BOOK-03의 규칙을 따르며, `genre`와 `summary`는 BOOK-07의 길이 상한을 적용한다. 선택 필드 `quality`는 `low`, `medium`, `high`, `auto` 중 하나이며 기본값은 `medium`이다.
+- 성공 `200 OK`는 `{"coverImageDataUrl":"data:image/png;base64,<base64>"}` 형식으로 미리보기 이미지를 반환한다. 서버는 BOOK-04의 업로드 제한을 충족하는 이미지를 반환한다.
+- 생성 결과는 작품에 자동 저장되지 않는다. 사용자가 표지를 선택하면 프론트는 `coverImageDataUrl` 값을 `coverImageUrl`로 보내 신규 작품은 BOOK-03, 기존 작품은 BOOK-04로 저장한다.
+
+BOOK-07·08의 공통 오류는 잘못된 입력 `400`, 유효한 세션 없음 `401`, 적용 중인 요청 한도 초과 `429`, 외부 AI 호출 실패 `502`, 호출 타임아웃 `504`, 서버 내부 오류 `500`이다. BOOK-08의 생성 권한이 없으면 `403`을 반환한다. 오류 본문은 4절의 `message` 형식을 따르며, 서버 API 키와 외부 AI의 원본 오류는 응답에 포함하지 않는다.
+
 ## 4. 오류 응답 및 인증 정책
 
 | HTTP 상태 | 의미 | 예시 |
@@ -273,7 +299,7 @@ USER-04~07은 추가 구현을 위한 목표 계약이다. 아래에서 `204 No 
 
 - 전환 참고로 기존 json-server의 좋아요는 공개 누적 증가 방식이다. Spring Boot의 회원별 토글로 전환할 때 프론트에 JWT와 변경된 응답 처리도 연결한다.
 - 표지 파일 경로 검증 및 공개 읽기 제한, CORS, 캐시 헤더 고려. `/users`, `/db` 공개 API는 만들지 않는다.
-- 기존 서버가 지원하는 PUT은 현재 프론트가 사용하지 않아 필수 범위에서 제외한다. AI 생성/작품 분석 자체를 서버로 이전하는 API는 이번 5개 설계 범위 밖이다. 실제 배포 시 OpenAI 키는 서버에 보관한다.
+- 기존 서버가 지원하는 PUT은 현재 프론트가 사용하지 않아 필수 범위에서 제외한다. 서버 기반 작품 요약과 AI 표지 생성은 3절의 BOOK-07·08을 따른다.
 
 ### 회원별 좋아요 토글 (설계 초안)
 
@@ -319,6 +345,7 @@ flowchart LR
 | 4 | React `.env`에 `VITE_API_URL=http://localhost:8080` 설정, Vite 재시작, 허용할 Origin에 `http://localhost:5173` 추가; 배포 주소 별도 설정 |
 | 5 | 표지 파일 저장 및 `/covers` 제공, 좋아요 API 호환 및 E2E 테스트 |
 | 6 | `GET /books/mine`에서 로그인 회원의 소유 작품을 조회하고, 프론트 `/my-books` 화면에서 이 API를 호출하도록 연결 |
+| 7 | 서버 기반 요약과 표지 생성 API를 추가하고, 작품 등록·수정 화면의 분석·생성·미리보기·저장 흐름을 연결 |
 
 권장 Controller 형태: 클래스에 `@RequestMapping("/books")`, 각각 `@GetMapping`, `@GetMapping("/{id}")`, `@PostMapping`, `@PatchMapping("/{id}")`, `@DeleteMapping("/{id}")`, `@GetMapping("/mine")`. 응답에는 Entity 직접 직렬화보다 DTO를 사용한다.
 
@@ -340,5 +367,7 @@ flowchart LR
 - [ ] 소유 작품이 있는 회원도 별도 동의 값 없이 탈퇴할 수 있다. 성공 시 계정, 소유 작품, 삭제된 작품의 좋아요, 회원이 남긴 좋아요가 정리되고 기존 토큰은 사용할 수 없다.
 - [ ] 로그아웃이 204를 반환하며, 로그아웃에 사용한 토큰으로 보호된 API를 호출하면 401이다.
 - [ ] 표지 원본/썸네일 접근이 정상이다.
+- [ ] 작품 ID 없이 요약과 표지 미리보기를 생성할 수 있고, 사용자가 저장할 때 작품에 표지가 반영된다.
+- [ ] 인증 실패·생성 권한 부족·요청 한도 초과는 외부 AI 호출 전에 처리하고, 호출 실패·타임아웃 시 기존 작품과 표지가 유지된다.
 - [ ] 회원별 토글 연동 후 인증, 반복 등록·취소, 동시 요청, `liked`와 `likes` 일치 여부를 확인한다. 작품 삭제 시 관련 좋아요도 삭제된다.
 - [ ] CORS 및 배포 환경 변수, 오류 응답을 검증한다.
