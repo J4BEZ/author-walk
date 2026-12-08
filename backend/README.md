@@ -66,6 +66,8 @@ cd backend
 값에 `"따옴표"`를 붙이지 않고, 경로는 `\` 대신 `/` 로 씁니다
 - 사용하지 않는 값은 `# 주석 처리`를 진행합니다.
 - Railway 에서는 `.env` 대신 Variables 에 등록합니다.
+- PostgreSQL (`postgres` 프로필) 은 테이블을 자동으로 만들지 않습니다 (`ddl-auto: validate`).   
+기존 DB 에는 로그인 세션 테이블을 만드는 `src/main/resources/db/postgresql/create-login-sessions.sql` 을 한 번 적용합니다.
 
 
 ## 패키지 구조
