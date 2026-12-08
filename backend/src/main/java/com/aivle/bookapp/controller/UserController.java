@@ -1,5 +1,6 @@
 package com.aivle.bookapp.controller;
 
+import com.aivle.bookapp.auth.LoginToken;
 import com.aivle.bookapp.auth.LoginUser;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.LoginRequest;
@@ -72,8 +73,8 @@ public class UserController {
 
     // USER-07 로그아웃
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@LoginUser String userId) {
-        userService.logout(userId);
+    public ResponseEntity<Void> logout(@LoginToken String tokenHash) {
+        userService.logout(tokenHash);
         return ResponseEntity.noContent().build();
     }
 }

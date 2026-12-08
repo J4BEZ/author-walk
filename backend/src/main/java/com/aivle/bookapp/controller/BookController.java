@@ -29,6 +29,12 @@ public class BookController {
         return bookService.findAllResponse(userId);
     }
 
+    // BOOK-06 내 작품 전체 조회 (로그인 필수)
+    @GetMapping("/mine")
+    public List<BookResponse> getMyBooks(@LoginUser String userId) {
+        return bookService.findMineResponse(userId);
+    }
+
     // BOOK-02 상세 조회 (로그인 선택: 로그인 시 liked 반영)
     @GetMapping("/{id}")
     public BookResponse getBook(@LoginUser(required = false) String userId,
