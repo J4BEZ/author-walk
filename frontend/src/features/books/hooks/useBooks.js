@@ -13,7 +13,7 @@
 
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
-  getBooks, getBook, createBook, updateBook, saveCover, deleteBook, incrementBookLikes,
+  getBooks, getBook, createBook, updateBook, saveCover, deleteBook, toggleBookLike,
 } from '../api/booksApi.js';
 
 /** @import { BookView, NewBookInput, BookChanges } from '../types.js' */
@@ -28,8 +28,17 @@ export function useBookLikes() {
   return likes;
 }
 
-export function useBookLikesState() {
-  const [savedLikes, setSavedLikes] = useState(() => new Map(/** @type {[number, number][]} */ ([])));
+/**
+ * @param {string | null} token
+ * @param {(token: string) => boolean} onSessionExpired
+ */
+export function useBookLikesState(token, onSessionExpired) {
+  const [session, setSession] = useState(() => ({
+    token,
+    results: new Map(/** @type {[number, { liked: boolean, likes: number }][]} */ ([])),
+  }));
+  if (session.token !== token) setSession({ token, results: new Map() });
+
   const [likingIds, setLikingIds] = useState(() => new Set(/** @type {number[]} */ ([])));
   const pendingLikes = useRef(new Set(/** @type {number[]} */ ([])));
 
@@ -37,15 +46,17 @@ export function useBookLikesState() {
   const likeBook = async (id) => {
     // 페이지를 이동하거나 다시 렌더링되기 전에도 같은 도서의 요청은 하나만 보냅니다.
     const pending = pendingLikes.current;
-    if (pending.has(id)) return;
+    if (!token || pending.has(id)) return;
     pending.add(id);
     setLikingIds(new Set(pending));
     try {
-      const likes = await incrementBookLikes(id);
-      if (!Number.isSafeInteger(likes) || likes < 0) {
-        throw new Error('서버가 올바른 좋아요 수를 반환하지 않았어요');
-      }
-      setSavedLikes((prev) => new Map(prev).set(id, likes));
+      const result = await toggleBookLike(id, token);
+      setSession((current) => current.token === token
+        ? { ...current, results: new Map(current.results).set(id, result) }
+        : current);
+    } catch (error) {
+      if (error?.cause?.status === 401) onSessionExpired(token);
+      throw error;
     } finally {
       pending.delete(id);
       setLikingIds(new Set(pending));
@@ -53,18 +64,19 @@ export function useBookLikesState() {
   };
 
   /** @param {BookView} book */
-  const getBookLikes = (book) => Math.max(book.likes ?? 0, savedLikes.get(book.id) ?? 0);
+  const getBookLike = (book) => session.results.get(book.id) ?? { liked: undefined, likes: book.likes ?? 0 };
 
   /** @param {number} id */
   const clearBookLikes = (id) => {
-    setSavedLikes((prev) => {
-      const next = new Map(prev);
-      next.delete(id);
-      return next;
+    setSession((current) => {
+      if (!current.results.has(id)) return current;
+      const results = new Map(current.results);
+      results.delete(id);
+      return { ...current, results };
     });
   };
 
-  return { likeBook, getBookLikes, likingIds, clearBookLikes };
+  return { likeBook, getBookLike, likingIds, clearBookLikes, canLike: Boolean(token) };
 }
 
 /**

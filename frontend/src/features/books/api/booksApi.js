@@ -10,7 +10,7 @@ import { isImageDataUrl } from '#src/utils/validation/image.js';
 import { queryBooks, toBookQuery } from '../utils/bookQuery.js';
 
 
-// 조회와 좋아요 요청에서 기존 오류 형식을 유지합니다.
+// 조회 요청에서 기존 오류 형식을 유지합니다.
 const request = createRequest({
   401: () => new Error('로그인이 필요합니다.', { cause: 'NOT_OWNER' }),
   403: () => new Error('이 작품을 수정, 삭제할 권한이 없습니다.', { cause: 'NOT_OWNER' }),
@@ -53,11 +53,19 @@ export async function getBook(id) {
 
 /**
  * @param {number} id
- * @returns {Promise<number>}
+ * @param {string} token
+ * @returns {Promise<{liked: boolean, likes: number}>}
  */
-export async function incrementBookLikes(id) {
-  const { likes } = await request(`/books/${id}/likes`, { method: 'POST' });
-  return likes;
+export async function toggleBookLike(id, token) {
+  const result = await apiRequest(`/books/${id}/likes`, {
+    method: 'POST',
+    token,
+    expectedStatus: 200,
+  });
+  if (typeof result?.liked !== 'boolean' || !Number.isSafeInteger(result.likes) || result.likes < 0) {
+    throw new Error('서버가 올바른 좋아요 상태를 반환하지 않았어요');
+  }
+  return result;
 }
 
 /**
