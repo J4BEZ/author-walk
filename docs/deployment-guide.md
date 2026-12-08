@@ -2,7 +2,7 @@
 
 > 작성 기준: 2026-12-08 (KST) | 대상: 팀 개발자 및 배포 담당자 | 환경: `dev` 파일럿
 >
-> 실제 Railway/Vercel 배포 설정과 HTTP 로그를 기준으로 정리했다. GitHub 소스코드는 접근 권한 제한으로 직접 검증하지 못했으므로 CORS 코드 예시는 구현 참고용이며, 실제 변경 사항은 해당 커밋을 참고한다.
+> 파일럿 Railway/Vercel 배포 설정과 HTTP 로그를 기준으로 정리했다. 팀 협업 저장소의 CORS 설정을 활용하는 방법을 안내한다.
 
 ## 1. 배포 구성
 
@@ -162,31 +162,9 @@ SPA의 직접 URL 접근/새로고침에서만 404가 발생하는 경우 `front
 
 프론트엔드와 백엔드의 Origin이 다르므로 Spring Boot에서 프론트엔드 Origin을 허용해야 한다.
 
-### 5.1 백엔드 코드 변경 방향
+### 5.1 기존 백엔드 CORS 설정
 
-예상 위치: `backend/src/main/java/com/aivle/bookapp/config/WebConfig.java` 또는 기존 CORS 설정 클래스.
-
-```java
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-
-// 기존 WebMvcConfigurer 구현 클래스 내부에 적용하는 예시
-@Value("${app.cors.allowed-origins:http://localhost:5173}")
-private String allowedOrigins;
-
-@Override
-public void addCorsMappings(CorsRegistry registry) {
-    registry.addMapping("/**")
-            .allowedOrigins(allowedOrigins.split(","))
-            .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-            .allowedHeaders("*");
-}
-```
-
-- 기존 리소스 핸들러(표지 이미지 경로 등)는 유지한다.
-- Spring Security를 사용하는 경우 Security의 CORS 통합 및 기존 인증 정책도 확인한다. 인증을 우회하거나 모든 Origin을 무조건 허용하는 방식은 피한다.
-- `APP_CORS_ALLOWED_ORIGINS`는 Spring Boot의 `app.cors.allowed-origins` 프로퍼티에 대응한다. 코드가 해당 프로퍼티를 읽지 않으면 환경변수 등록만으로 해결되지 않는다.
-- 위 코드는 수정 원리를 설명하기 위한 예시이다. 실제 반영 코드 전문은 GitHub에서 확인한다.
+팀 `dev`의 `backend/src/main/resources/application.yaml`은 `APP_CORS_ALLOWED_ORIGINS`를 `app.cors.allowed-origins`에 연결한다. `backend/src/main/java/com/aivle/bookapp/config/WebConfig.java`는 이 설정을 읽어 허용 주소를 등록한다. Vercel 주소가 바뀌면 Railway 백엔드의 환경변수를 수정한다.
 
 ### 5.2 Railway 환경변수 변경
 
@@ -198,13 +176,7 @@ Origin은 스킴 + 호스트(+ 포트)이며 경로 또는 마지막 `/`를 붙�
 
 ### 5.3 변경사항 반영
 
-팀 작업 브랜치에서 수정 후 PR을 통해 `dev`로 병합한다. 현재 Git 연동에서는 `dev` 반영 시 Railway가 자동 재배포한다. Railway 환경변수만 변경한 경우에도 변경사항을 적용해 백엔드를 재배포한다. 프론트엔드 API 주소가 그대로라면 CORS 수정만을 위해 Vercel을 다시 배포할 필요는 없다.
-
-실제 CORS 수정 배포 확인:
-
-- 협업 저장소에서 확인할 위치: [dev 커밋 목록](https://github.com/J4BEZ/author-walk/commits/dev/)
-- 메시지: `Configure CORS origins for Vercel deployment`
-- Railway 배포 성공: 2026-12-08 17:37 KST
+Railway 백엔드 서비스의 **Variables**에서 `APP_CORS_ALLOWED_ORIGINS`를 설정한 뒤, 프로젝트 화면의 **Deploy**를 눌러 변경사항을 적용한다. 배포에 성공하면 Vercel에서 작품 목록을 열고 브라우저 개발자 도구에서 `GET /books`가 `200`을 반환하는지 확인한다. 백엔드 주소도 바뀌었다면 Vercel의 `VITE_API_URL`을 갱신하고 프론트엔드를 재배포한다.
 
 ## 6. 실제 발생한 오류 및 해결 과정 (AS-IS → TO-BE)
 
