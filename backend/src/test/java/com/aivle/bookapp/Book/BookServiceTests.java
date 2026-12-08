@@ -1,4 +1,4 @@
-package com.aivle.bookapp;
+package com.aivle.bookapp.Book;
 
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.User;

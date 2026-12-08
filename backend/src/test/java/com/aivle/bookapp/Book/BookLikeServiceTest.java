@@ -1,4 +1,4 @@
-package com.aivle.bookapp;
+package com.aivle.bookapp.Book;
 
 import com.aivle.bookapp.service.BookLikeService;
 import com.aivle.bookapp.service.BookService;

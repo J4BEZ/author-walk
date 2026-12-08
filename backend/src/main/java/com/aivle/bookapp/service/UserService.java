@@ -7,16 +7,21 @@ import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.repository.BookLikeRepository;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.UserRepository;
+import com.aivle.bookapp.util.CoverUtil;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -30,6 +35,7 @@ public class UserService {
 
     private final BookRepository bookRepository;
     private final BookLikeRepository bookLikeRepository;
+    private final CoverUtil coverUtil;
     // private final RevokedTokenRepository revokedTokenRepository;
 
     // USER-01. 회원가입 (POST /auth/signup)
@@ -165,15 +171,23 @@ public class UserService {
         // 회원이 소유한 작품 전체 조회
         List<Book> books = bookRepository.findByOwner_UserId(userId);
 
+        // 삭제할 표지 이미지 경로 추출
+                List<String> coverImageUrls = books.stream()
+                        .map(Book::getCoverImageUrl)
+                        .filter(url -> url != null && !url.isBlank())
+                        .distinct()
+                        .toList();
+
         // 회원이 소유한 작품 전체 삭제
-        bookRepository.deleteAll(books);
-        bookRepository.flush();
+                bookRepository.deleteAll(books);
+                bookRepository.flush();
 
         // 회원 데이터 삭제
-        userRepository.deleteById(userId);
-        userRepository.flush();
+                userRepository.deleteById(userId);
+                userRepository.flush();
 
-        // TODO: DB 커밋 성공 후 표지 이미지 및 썸네일 제거
+        // DB 커밋 성공 후 표지 이미지 및 썸네일 제거
+        deleteCoversAfterCommit(coverImageUrls);
 
         // 탈퇴한 회원의 토큰은 인터셉터의 회원 존재 여부 검증으로 차단
     }
@@ -238,5 +252,31 @@ public class UserService {
     // 비밀번호 일치 여부 검증
     private boolean verifyPassword(String password, String passwordHash) {
         return passwordEncoder.matches(password, passwordHash);
+    }
+
+    // 공통 비즈니스 로직 - DB 커밋 성공 후 표지 파일 일괄 삭제
+    private void deleteCoversAfterCommit(List<String> coverImageUrls) {
+
+        if (coverImageUrls.isEmpty()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_COMMITTED) {
+                            for (String coverImageUrl : coverImageUrls) {
+                                try {
+                                    coverUtil.deleteCover(coverImageUrl);
+                                } catch (RuntimeException e) {
+                                    log.error("표지 파일 삭제 실패: {}",
+                                            coverImageUrl, e);
+                                }
+                            }
+                        }
+                    }
+                }
+        );
     }
 }

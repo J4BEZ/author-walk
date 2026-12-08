@@ -6,11 +6,15 @@ import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.exception.BookAccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.repository.BookRepository;
+import com.aivle.bookapp.util.CoverUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.aivle.bookapp.domain.Book;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,6 +26,7 @@ public class BookService {
     private final BookRepository bookRepository;
     private final UserService userService;
     private final BookLikeService bookLikeService;
+    private final CoverUtil coverUtil;
 
     // BOOK-01. 전체 작품 조회 (GET /books)
     public List<Book> findAll() {
@@ -76,7 +81,20 @@ public class BookService {
         book.setId(null);
         book.setOwner(user);
 
-        // TODO: 표지 이미지 저장 및 썸네일 생성
+        String coverImageUrl = book.getCoverImageUrl();
+
+        if (coverImageUrl == null || coverImageUrl.isEmpty()) {
+            book.setCoverImageUrl(null);
+            book.setCoverThumbnailUrl(null);
+        } else {
+            CoverUtil.CoverPaths paths = coverUtil.saveCover(coverImageUrl);
+
+            // DB 저장 실패 시 신규 표지 파일 삭제
+            deleteCoverOnRollback(paths.coverImageUrl());
+
+            book.setCoverImageUrl(paths.coverImageUrl());
+            book.setCoverThumbnailUrl(paths.coverThumbnailUrl());
+        }
 
         return bookRepository.save(book);
     }
@@ -116,7 +134,9 @@ public class BookService {
             existing.setContent(request.getContent());
         }
 
-        // TODO: 표지 이미지 수정 및 삭제 처리
+        if (request.isCoverImageUrlProvided()) {
+            updateCover(existing, request.getCoverImageUrl());
+        }
 
         return bookRepository.save(existing);
     }
@@ -141,9 +161,13 @@ public class BookService {
 
         validateOwnerOrAdmin(existing, user);
 
+        // 기존 표지 경로 저장
+        String coverImageUrl = existing.getCoverImageUrl();
+
         bookRepository.delete(existing);
 
-        // TODO: DB 커밋 성공 후 관련 표지 파일 제거
+        // DB 커밋 성공 후 표지 파일 삭제
+        deleteCoverAfterCommit(coverImageUrl);
     }
 
     // 공통 비즈니스 로직 - 소유자 및 관리자 권한 검증
@@ -166,5 +190,72 @@ public class BookService {
                 && bookLikeService.isLiked(book.getId(), userId);
 
         return new BookResponse(book, likes, liked);
+    }
+
+    // 공통 비즈니스 로직 - 트랜잭션 롤백 시 신규 표지 삭제
+    private void deleteCoverOnRollback(String coverImageUrl) {
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) {
+                            coverUtil.deleteCover(coverImageUrl);
+                        }
+                    }
+                }
+        );
+    }
+
+    // 공통 비즈니스 로직 - 표지 이미지 수정 및 제거
+    private void updateCover(Book book, String coverImageUrl) {
+
+        String oldCoverImageUrl = book.getCoverImageUrl();
+
+        // 표지 제거
+        if (coverImageUrl == null || coverImageUrl.isEmpty()) {
+            book.setCoverImageUrl(null);
+            book.setCoverThumbnailUrl(null);
+
+            deleteCoverAfterCommit(oldCoverImageUrl);
+            return;
+        }
+
+        // 기존 표지와 동일한 경로라면 유지
+        if (coverImageUrl.equals(oldCoverImageUrl)) {
+            return;
+        }
+
+        // 신규 표지 저장
+        CoverUtil.CoverPaths paths = coverUtil.saveCover(coverImageUrl);
+
+        // 롤백 시 신규 표지 삭제
+        deleteCoverOnRollback(paths.coverImageUrl());
+
+        // 신규 표지 경로 반영
+        book.setCoverImageUrl(paths.coverImageUrl());
+        book.setCoverThumbnailUrl(paths.coverThumbnailUrl());
+
+        // 커밋 성공 시 기존 표지 삭제
+        deleteCoverAfterCommit(oldCoverImageUrl);
+    }
+
+    // 공통 비즈니스 로직 - DB 커밋 성공 후 기존 표지 삭제
+    private void deleteCoverAfterCommit(String coverImageUrl) {
+
+        if (coverImageUrl == null || coverImageUrl.isBlank()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_COMMITTED) {
+                            coverUtil.deleteCover(coverImageUrl);
+                        }
+                    }
+                }
+        );
     }
 }

@@ -1,4 +1,4 @@
-package com.aivle.bookapp;
+package com.aivle.bookapp.User;
 
 import com.aivle.bookapp.auth.JwtProvider;
 import com.aivle.bookapp.auth.TokenClaims;
