@@ -34,13 +34,6 @@ app:
     # 환경변수가 있다면 COVERS_DIR 로, 없으면 서버를 실행한 위치 기준 ./covers
     dir: ${COVERS_DIR:./covers}
 
-  # app.jwt 로 꺼내서 쓸 용도
-  jwt:
-    # 토큰 서명 키, 비어 있으면 서버 시작 때 임시 키를 만듦 (재시작하면 다시 로그인)
-    secret: ${JWT_SECRET:}
-    # 토큰 유효 시간 (예 : 30m, 1h), 단위가 없으면 초
-    ttl: ${JWT_TTL:1h}
-
   # app.session 으로 꺼내서 쓸 용도
   session:
     # 로그인 세션 유효 시간 (예 : 30m, 1h), 단위가 없으면 초

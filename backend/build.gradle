@@ -23,7 +23,6 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	// 인증
-	implementation 'com.nimbusds:nimbus-jose-jwt:10.11'                  // JWT 발급·검증
 	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'                // Argon2 계산
 	implementation 'org.springframework.security:spring-security-crypto' // PasswordEncoder 인터페이스
 	compileOnly 'org.projectlombok:lombok'
