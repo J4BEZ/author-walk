@@ -57,6 +57,8 @@ cd backend
 | `SPRING_DATASOURCE_USERNAME` | 없음 | PostgreSQL 사용자 |
 | `SPRING_DATASOURCE_PASSWORD` | 없음 | PostgreSQL 비밀번호 |
 | `SESSION_TTL` | `1h` | 로그인 세션 유효 시간 (예 : `30m`, `1h`), 단위 없이 숫자만 쓰면 초 |
+| `EXTERNAL_API_CONNECT_TIMEOUT` | `5s` | 외부 API 호출 연결 시간 제한, 단위 없이 숫자만 쓰면 밀리초 |
+| `EXTERNAL_API_READ_TIMEOUT` | `25s` | 외부 API 응답 대기 시간 제한, 단위 없이 숫자만 쓰면 밀리초 |
 
 
 - `.env` 는 **서버를 실행한 폴더**에서 읽습니다.   
