@@ -2,8 +2,11 @@ package com.aivle.bookapp;
 
 import com.aivle.bookapp.auth.JwtProvider;
 import com.aivle.bookapp.auth.TokenClaims;
+import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.exception.*;
+import com.aivle.bookapp.service.BookLikeService;
+import com.aivle.bookapp.service.BookService;
 import com.aivle.bookapp.service.UserService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,12 @@ class UserServiceTests {
 
     @Autowired
     EntityManager entityManager;
+
+    @Autowired
+    BookService bookService;
+
+    @Autowired
+    BookLikeService bookLikeService;
 
     // 공통 테스트 비밀번호
     private static final String PASSWORD = "Password123!";
@@ -200,5 +209,73 @@ class UserServiceTests {
         assertThatThrownBy(() ->
                 userService.validateDuplicateUserId("admin"))
                 .isInstanceOf(DuplicateUserIdException.class);
+    }
+
+    // 회원 탈퇴 및 관련 데이터 삭제
+    @Test
+    void withdrawTest() {
+        String userId = "withdrawUser";
+
+        userService.signup(userId, PASSWORD);
+
+        // 탈퇴할 회원의 작품 생성
+        Book book = new Book();
+        book.setTitle("회원 탈퇴 테스트 작품");
+        book.setAuthor("테스트 작가");
+        book.setContent("테스트 본문");
+
+        var saved = bookService.create(book, userId);
+        Long bookId = saved.getId();
+
+        // 관리자가 탈퇴할 회원의 작품에 좋아요 등록
+        bookLikeService.toggleLike(bookId, "admin");
+
+        // 탈퇴할 회원이 다른 회원의 작품에 좋아요 등록
+        bookLikeService.toggleLike(1L, userId);
+
+        // 회원 탈퇴
+        User user = userService.findByUserId(userId);
+        userService.withdraw(user);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 회원 삭제 확인
+        assertThat(userService.isUserIdAvailable(userId))
+                .isTrue();
+
+        // 소유 작품 삭제 확인
+        assertThatThrownBy(() -> bookService.findById(bookId))
+                .isInstanceOf(BookNotFoundException.class);
+
+        // 탈퇴 회원이 남긴 좋아요 삭제 확인
+        assertThat(bookLikeService.isLiked(1L, userId))
+                .isFalse();
+
+        // 삭제된 작품의 좋아요 기록 삭제 확인
+        assertThat(bookLikeService.countLikes(bookId))
+                .isZero();
+
+        // 다른 회원의 작품 유지 확인
+        assertThat(bookService.findById(1L))
+                .isNotNull();
+    }
+
+    // 작성한 작품이 없는 회원 탈퇴
+    @Test
+    void withdrawWithoutBooksTest() {
+        String userId = "withdrawUser02";
+
+        userService.signup(userId, PASSWORD);
+
+        User user = userService.findByUserId(userId);
+
+        userService.withdraw(user);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(userService.isUserIdAvailable(userId))
+                .isTrue();
     }
 }

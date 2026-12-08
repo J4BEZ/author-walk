@@ -1,8 +1,11 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.auth.JwtProvider;
+import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.exception.*;
+import com.aivle.bookapp.repository.BookLikeRepository;
+import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +13,9 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +25,12 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+    // private final AuthTokenManager authTokenManager;
     private final EntityManager entityManager;
+
+    private final BookRepository bookRepository;
+    private final BookLikeRepository bookLikeRepository;
+    // private final RevokedTokenRepository revokedTokenRepository;
 
     // USER-01. 회원가입 (POST /auth/signup)
     @Transactional
@@ -109,7 +120,6 @@ public class UserService {
     ) {
         User user = findAuthenticatedUser(userId);
 
-        // TODO: 기존 토큰 무효화 로직 연동
         changePassword(user, currentPassword, newPassword);
     }
 
@@ -129,30 +139,61 @@ public class UserService {
 
         // 회원 비밀번호 변경
         user.setPasswordHash(newPasswordHash);
+
+        // TODO: User Entity 변경 후 비밀번호 변경 시각 갱신
+        // user.setPasswordChangedAt(Instant.now());
     }
 
 
     // USER-06. 회원 탈퇴 (DELETE /auth/me)
     @Transactional
-    public void withdraw(String authorization) {
+    public void withdraw(String userId) {
+        User user = findAuthenticatedUser(userId);
 
-        // TODO: 인증된 사용자 아이디 기반 회원 조회
-        // TODO: 회원이 소유한 작품 전체 조회
-        // TODO: 회원이 남긴 좋아요 전체 삭제
-        // TODO: 회원이 소유한 작품 전체 삭제
-        // TODO: 회원 데이터 삭제
+        withdraw(user);
+    }
+
+    // 회원 탈퇴 비즈니스 로직
+    @Transactional
+    public void withdraw(User user) {
+        String userId = user.getUserId();
+
+        // 회원이 남긴 좋아요 전체 삭제
+        entityManager.flush();
+        bookLikeRepository.deleteByUser_UserId(userId);
+
+        // 회원이 소유한 작품 전체 조회
+        List<Book> books = bookRepository.findByOwner_UserId(userId);
+
+        // 회원이 소유한 작품 전체 삭제
+        bookRepository.deleteAll(books);
+        bookRepository.flush();
+
+        // 회원 데이터 삭제
+        userRepository.deleteById(userId);
+        userRepository.flush();
+
         // TODO: DB 커밋 성공 후 표지 이미지 및 썸네일 제거
-        // TODO: 기존 토큰 무효화 로직 연동
 
-        // Repository PR 머지 이후 구현 예정
-        throw new UnsupportedOperationException("회원 탈퇴 구현 예정");
+        // 탈퇴한 회원의 토큰은 인터셉터의 회원 존재 여부 검증으로 차단
     }
 
 
     // USER-07. 로그아웃 (POST /auth/logout)
-    public void logout(String authorization) {
-        // TODO: JWT 검증
-        // TODO: 요청에 사용된 토큰 무효화
+    // TODO: RevokedToken Entity 및 Repository 구현 후 주석 해제
+    /*
+    @Transactional
+    public void logout(String jti, Instant expiresAt) {
+        // 요청에 사용된 토큰 무효화
+        revokedTokenRepository.save(
+                new RevokedToken(jti, expiresAt)
+        );
+
+        // 만료된 토큰 무효화 기록 정리
+        revokedTokenRepository.deleteByExpiresAtBefore(Instant.now());
+    }
+    */
+    public void logout(String userId) {
         throw new UnsupportedOperationException("로그아웃 구현 예정");
     }
 
