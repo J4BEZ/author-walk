@@ -25,7 +25,7 @@ import java.util.Map;
  * <p>
  * 메서드 순서는 동작과 무관합니다. Spring 은 던져진 예외와 타입이 가장 가까운 핸들러를 고르므로,
  * {@code Exception} 핸들러는 다른 핸들러가 받지 못한 예외만 받습니다.
- * 읽기 쉽도록 상태 코드 순 (400 -> 401 -> 403 -> 404 -> 409 -> 500) 으로 두었습니다.
+ * 읽기 쉽도록 상태 코드 순 (400 -> 401 -> 403 -> 404 -> 409 -> 429 -> 502 -> 504 -> 그 외) 으로 두었습니다.
  */
 @Slf4j
 @RestControllerAdvice
@@ -195,7 +195,8 @@ public class GlobalExceptionHandler {
      * @return 403 과 고정 메시지 ("권한이 없습니다.")
      */
     @ExceptionHandler({
-            BookAccessDeniedException.class
+            BookAccessDeniedException.class,
+            AiFeatureAccessDeniedException.class
     })
     public ResponseEntity<ApiErrorResponse> handleForbidden(RuntimeException e){
         return ResponseEntity
@@ -257,8 +258,55 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("요청이 현재 데이터와 충돌합니다."));
     }
 
-    // ---- 그 밖 (500 등) ----
 
+    // ---- 429 ----
+    /**
+     * 사용한도 초과(구독제 제공 사용량 초과 등)시 429로 반환합니다.
+     * (자세한 단위는 구현 예정)
+     *
+     * @param e 사용한도 초과 예외
+     * @return 429 와 예외 메시지
+     */
+    @ExceptionHandler(UsageLimitExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleUsageLimitExceeded(UsageLimitExceededException e){
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
+
+
+
+    // ---- 502 ----
+    /**
+     * 외부 API 호출 시 오류가 발생했을 때 502로 반환합니다.
+     *
+     * @param e 외부 API 호출 시 오류가 발생했을 때 발생한 예외
+     * @return 502 와 고정 메시지
+     */
+    @ExceptionHandler(ExternalApiErrorException.class)
+    public ResponseEntity<ApiErrorResponse> handleExternalApiError(ExternalApiErrorException e){
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(ApiErrorResponse.of("외부 API 호출 중 오류가 발생했습니다."));
+    }
+
+    // ---- 504 ----
+    /**
+     * 외부 API 호출 시 응답이 지연되어 타임아웃이 발생했을 때 504로 반환합니다.
+     *
+     * @param e 외부 API 호출 시 응답이 지연되어 타임아웃이 발생했을 때 발생한 예외
+     * @return 504 와 고정 메시지
+     */
+    @ExceptionHandler(ExternalApiTimeoutException.class)
+    public ResponseEntity<ApiErrorResponse> handleExternalApiTimeout(ExternalApiTimeoutException e){
+        return ResponseEntity
+                .status(HttpStatus.GATEWAY_TIMEOUT)
+                .body(ApiErrorResponse.of("외부 API 호출이 지연되어 응답이 없습니다."));
+    }
+
+
+    // ---- 그 외 ----
     /**
      * 위 핸들러가 받지 못한 나머지 예외를 처리합니다.
      * <p>
