@@ -12,6 +12,7 @@ import BookDetail from "./pages/BookDetail.jsx";
 import BookCreate from "./pages/BookCreate.jsx";
 import BookEdit from "./pages/BookEdit.jsx";
 import MyPage from "./pages/MyPage.jsx";
+import MyBooks from "./pages/MyBooks.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 function App() {
@@ -36,6 +37,7 @@ function AppRoutes({token}) {
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/mypage" element={<MyPage />} />
+      <Route path="/my-books" element={<MyBooks />} />
       <Route path="/books" element={<Books booksState={booksState} />} />
       <Route
         path="/books/new"

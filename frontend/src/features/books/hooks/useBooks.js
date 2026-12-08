@@ -13,7 +13,7 @@
 
 import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
-  getBooks, getBook, createBook, updateBook, saveCover, deleteBook, toggleBookLike,
+  getBooks, getMyBooks, getBook, createBook, updateBook, saveCover, deleteBook, toggleBookLike,
 } from '../api/booksApi.js';
 
 /** @import { BookView, NewBookInput, BookChanges } from '../types.js' */
@@ -224,6 +224,35 @@ export function useBookList(token = null) {
 }
 
 /** @typedef {ReturnType<typeof useBookList>} BookListState  useBookList 가 반환하는 값 (페이지 props 타입에 사용) */
+
+/** @param {string | null} token @param {(token: string) => boolean} onSessionExpired */
+export function useMyBooks(token, onSessionExpired) {
+  const [result, setResult] = useState(/** @type {{ token: string, books: BookView[], error: string | null } | null} */ (null));
+  const { startLikeRead, applyBookLikes } = useContext(BookLikesContext) ?? {};
+
+  useEffect(() => {
+    if (!token) return;
+    let ignore = false;
+    const order = startLikeRead?.();
+
+    getMyBooks(token)
+      .then((books) => {
+        if (ignore) return;
+        setResult({ token, books, error: null });
+        if (order !== undefined) applyBookLikes?.(books, token, order);
+      })
+      .catch((error) => {
+        if (ignore) return;
+        if (error?.cause?.status === 401 && onSessionExpired(token)) return;
+        setResult({ token, books: [], error: toMessage(error, '내 작품 목록을 불러오지 못했어요') });
+      });
+
+    return () => { ignore = true; };
+  }, [token, onSessionExpired, startLikeRead, applyBookLikes]);
+
+  const current = result?.token === token ? result : null;
+  return { books: current?.books ?? [], loading: current === null, error: current?.error ?? null };
+}
 
 /**
  * 도서 한 권 화면용 훅 (상세, 수정 화면) : id 가 바뀌면 다시 불러옵니다

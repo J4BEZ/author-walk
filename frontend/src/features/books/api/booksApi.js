@@ -38,6 +38,13 @@ export async function getBooks(query = {}, token = null) {
   return queryBooks(books, bookQuery);
 }
 
+/** @param {string} token @returns {Promise<BookView[]>} */
+export async function getMyBooks(token) {
+  const books = await apiRequest('/books/mine', { token, expectedStatus: 200 });
+  if (!Array.isArray(books)) throw new Error('내 작품 목록 응답을 읽을 수 없습니다.');
+  return books;
+}
+
 
 /**
  * 도서 한 권

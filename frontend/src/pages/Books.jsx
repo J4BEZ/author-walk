@@ -17,10 +17,10 @@ import "../styles/font.css";
 import "../styles/Books.css";
 
 /**
- * 전체 작품 페이지
- * @param {{ booksState: BookListState }} props
+ * 작품 목록 페이지
+ * @param {{ booksState: Pick<BookListState, 'books' | 'loading' | 'error'>, title?: string }} props
  */
-function Books({booksState}) {
+function Books({booksState, title = "전체 작품"}) {
   const navigate = useNavigate();
   const {books, loading, error} = booksState;
   const likes = useBookLikes();
@@ -35,7 +35,7 @@ function Books({booksState}) {
       <Header />
 
       <main className="books-page">
-        <h1>전체 작품</h1>
+        <h1>{title}</h1>
 
         <SearchBar onSearch={setSearch} />
 
