@@ -1,6 +1,7 @@
 package com.aivle.bookapp.config;
 
 import com.aivle.bookapp.auth.AuthInterceptor;
+import com.aivle.bookapp.auth.LoginTokenArgumentResolver;
 import com.aivle.bookapp.auth.LoginUserArgumentResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -116,10 +117,11 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
         // (로그인과 무관한 정적 파일이라 토큰 검증, 회원 조회 생략)
     }
 
-    // @LoginUser String id 를 위한 ArgumentResolvers 등록
+    // @LoginUser String id, @LoginToken String tokenHash 를 위한 ArgumentResolvers 등록
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers){
-        resolvers.add(new LoginUserArgumentResolver());  // @LoginUser 매개변수 채우기
+        resolvers.add(new LoginUserArgumentResolver());   // @LoginUser 매개변수 채우기
+        resolvers.add(new LoginTokenArgumentResolver());  // @LoginToken 매개변수 채우기 (로그아웃)
     }
 
 

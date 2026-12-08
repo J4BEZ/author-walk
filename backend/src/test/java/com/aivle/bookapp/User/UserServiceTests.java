@@ -1,7 +1,7 @@
 package com.aivle.bookapp.User;
 
-import com.aivle.bookapp.auth.JwtProvider;
-import com.aivle.bookapp.auth.TokenClaims;
+import com.aivle.bookapp.auth.AuthTokenManager;
+import com.aivle.bookapp.auth.VerifiedSession;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.exception.*;
@@ -28,7 +28,7 @@ class UserServiceTests {
     PasswordEncoder passwordEncoder;
 
     @Autowired
-    JwtProvider jwtProvider;
+    AuthTokenManager authTokenManager;
 
     @Autowired
     EntityManager entityManager;
@@ -108,9 +108,9 @@ class UserServiceTests {
 
         String token = userService.login(userId, PASSWORD);
 
-        // 발급한 토큰을 검증하면 회원 아이디가 나와야 함
-        assertThat(jwtProvider.verify(token))
-                .map(TokenClaims::userId)
+        // 발급한 토큰으로 세션을 찾으면 회원 아이디가 나와야 함
+        assertThat(authTokenManager.verify(token))
+                .map(VerifiedSession::userId)
                 .hasValue(userId);
     }
 
