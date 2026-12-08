@@ -15,12 +15,12 @@
 
 | ID | Method | Endpoint | 기능 | 권한 | 성공 응답 | 프론트 함수 |
 |---|---|---|---|---|---|---|
-| BOOK-01 | GET | `/books` | 전체 작품 조회 | 누구나 | 200, BookResponse[] | `getBooks()` |
+| BOOK-01 | GET | `/books` | 전체 작품 조회 | 누구나 | 200, BookResponse | `getBooks()` |
 | BOOK-02 | GET | `/books/{id}` | 상세 조회 | 누구나 | 200, BookResponse | `getBook(id)` |
 | BOOK-03 | POST | `/books` | 작품 등록 | 로그인 | 201, BookResponse | `createBook(input, token)` |
 | BOOK-04 | PATCH | `/books/{id}` | 작품 부분 수정 및 AI 표지 저장 | 소유자 또는 admin | 200, BookResponse | `updateBook()`, `saveCover()` |
 | BOOK-05 | DELETE | `/books/{id}` | 작품 삭제 | 소유자 또는 admin | 204 No Content | `deleteBook(id, token)` |
-| BOOK-06 | GET | `/books/mine` | 내 작품 전체 조회 | 로그인 | 200, Book[] | `getMyBooks(token)` (예정) |
+| BOOK-06 | GET | `/books/mine` | 내 작품 전체 조회 | 로그인 | 200, BookResponse[] | `getMyBooks(token)` (예정) |
 
 - `{id}`는 작품의 숫자 PK이며 Java에서는 `Long`으로 처리한다.
 - POST/PATCH는 `Content-Type: application/json`, 보호된 API는 `Authorization: Bearer <JWT>`를 사용한다.
