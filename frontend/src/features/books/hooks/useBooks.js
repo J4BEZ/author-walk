@@ -117,9 +117,10 @@ function toMessage(e, fallback) {
  * (화면에서는 try / catch 로 감싸 실패 문구를 보여 줍니다.)
  *
  * @param {string | null} [token]  로그인 토큰 (App 이 useAuth 에서 꺼내 넘김, books 가 auth 를 직접 import 하지 않도록)
+ * @param {string | null} [listVisitKey] 목록 화면 방문 키. null이면 자동으로 조회하지 않습니다.
  * @returns 훅에서 제공하는 값들 (전체 목록, 로딩, 에러 상태와 CRUD 함수)
  */
-export function useBookList(token = null) {
+export function useBookList(token = null, listVisitKey) {
   const [books, setBooks] = useState(/** @type {BookView[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -153,9 +154,10 @@ export function useBookList(token = null) {
   }, [token, startLikeRead, applyBookLikes]);
 
   useEffect(() => {
+    if (listVisitKey === null) return;
     void loadBooks();
     return () => { latestRequest.current += 1; };
-  }, [loadBooks]);
+  }, [loadBooks, listVisitKey]);
 
   const reload = () => {
     setLoading(true);
@@ -225,8 +227,12 @@ export function useBookList(token = null) {
 
 /** @typedef {ReturnType<typeof useBookList>} BookListState  useBookList 가 반환하는 값 (페이지 props 타입에 사용) */
 
-/** @param {string | null} token @param {(token: string) => boolean} onSessionExpired */
-export function useMyBooks(token, onSessionExpired) {
+/**
+ * @param {string | null} token
+ * @param {(token: string) => boolean} onSessionExpired
+ * @param {string} [listVisitKey]
+ */
+export function useMyBooks(token, onSessionExpired, listVisitKey) {
   const [result, setResult] = useState(/** @type {{ token: string, books: BookView[], error: string | null } | null} */ (null));
   const { startLikeRead, applyBookLikes } = useContext(BookLikesContext) ?? {};
 
@@ -248,7 +254,7 @@ export function useMyBooks(token, onSessionExpired) {
       });
 
     return () => { ignore = true; };
-  }, [token, onSessionExpired, startLikeRead, applyBookLikes]);
+  }, [token, onSessionExpired, startLikeRead, applyBookLikes, listVisitKey]);
 
   const current = result?.token === token ? result : null;
   return { books: current?.books ?? [], loading: current === null, error: current?.error ?? null };
