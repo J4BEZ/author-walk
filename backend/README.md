@@ -56,16 +56,11 @@ cd backend
 | `SPRING_DATASOURCE_URL` | 없음 | PostgreSQL 주소 (`postgres` 프로필에서만 사용) |
 | `SPRING_DATASOURCE_USERNAME` | 없음 | PostgreSQL 사용자 |
 | `SPRING_DATASOURCE_PASSWORD` | 없음 | PostgreSQL 비밀번호 |
-| `JWT_SECRET` | 없음 | 로그인 토큰 서명 키, 32바이트 이상의 랜덤 문자열. 비어 있으면 실행할 때마다 임시 키를 만들어 재시작 후 다시 로그인해야 합니다 (배포 환경에는 꼭 설정) |
-| `JWT_TTL` | `1h` | 토큰 유효 시간 (예 : `30m`, `1h`), 단위 없이 숫자만 쓰면 초 |
+| `SESSION_TTL` | `1h` | 로그인 세션 유효 시간 (예 : `30m`, `1h`), 단위 없이 숫자만 쓰면 초 |
 
 
 - `.env` 는 **서버를 실행한 폴더**에서 읽습니다.   
 터미널이면 `backend/`, IntelliJ 는 실행 설정의 Working directory 입니다
-- `JWT_SECRET` 은 아래 명령으로 만든 값을 사용할 수 있습니다.
-    ```bash
-    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
-    ```
 
 - Spring 은 `.env` 를 Java properties 규칙으로 읽습니다.
 값에 `"따옴표"`를 붙이지 않고, 경로는 `\` 대신 `/` 로 씁니다
@@ -79,7 +74,7 @@ cd backend
 src/main/java/com/aivle/bookapp/
 ├── BookappApplication.java    시작점
 ├── config/                    WebConfig, PasswordConfig
-├── auth/                      JWT, 비밀번호 해시, 인증 인터셉터, @LoginUser
+├── auth/                      로그인 토큰·세션 (AuthTokenManager), 비밀번호 해시, 인증 인터셉터, @LoginUser, @LoginToken
 ├── domain/                    Entity
 ├── dto/                       요청, 응답 DTO
 ├── repository/                Repository
