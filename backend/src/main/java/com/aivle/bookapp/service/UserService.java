@@ -182,6 +182,9 @@ public class UserService {
                 bookRepository.deleteAll(books);
                 bookRepository.flush();
 
+        // 로그인 세션 전체 삭제 (login_sessions 가 회원을 FK 로 참조하므로 회원보다 먼저)
+                authTokenManager.revokeAll(userId);
+
         // 회원 데이터 삭제
                 userRepository.deleteById(userId);
                 userRepository.flush();
@@ -189,7 +192,7 @@ public class UserService {
         // DB 커밋 성공 후 표지 이미지 및 썸네일 제거
         deleteCoversAfterCommit(coverImageUrls);
 
-        // 탈퇴한 회원의 토큰은 인터셉터의 회원 존재 여부 검증으로 차단
+        // 탈퇴한 회원의 토큰은 세션이 지워져 인터셉터에서 차단
     }
 
 
