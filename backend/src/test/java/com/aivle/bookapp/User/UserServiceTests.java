@@ -147,10 +147,8 @@ class UserServiceTests {
 
         userService.signup(userId, PASSWORD);
 
-        User target = userService.findByUserId(userId);
-
         userService.changePassword(
-                target, PASSWORD, NEW_PASSWORD);
+                userId, PASSWORD, NEW_PASSWORD);
 
         entityManager.flush();
         entityManager.clear();
@@ -173,11 +171,9 @@ class UserServiceTests {
 
         userService.signup(userId, PASSWORD);
 
-        User user = userService.findByUserId(userId);
-
         assertThatThrownBy(() ->
                 userService.changePassword(
-                        user, "Wrong123!", NEW_PASSWORD))
+                        userId, "Wrong123!", NEW_PASSWORD))
                 .isInstanceOf(PasswordMismatchException.class)
                 .hasMessage("현재 비밀번호가 일치하지 않습니다.");
     }
@@ -275,6 +271,153 @@ class UserServiceTests {
         entityManager.flush();
         entityManager.clear();
 
+        assertThat(userService.isUserIdAvailable(userId))
+                .isTrue();
+    }
+
+    // 로그아웃 시 현재 토큰 무효화
+    @Test
+    void logoutSuccessTest() {
+        String userId = "logoutUser";
+
+        userService.signup(userId, PASSWORD);
+
+        String token = userService.login(userId, PASSWORD);
+
+        VerifiedSession session = authTokenManager.verify(token)
+                .orElseThrow();
+
+        userService.logout(session.tokenHash());
+
+        assertThat(authTokenManager.verify(token)).isEmpty();
+    }
+
+    // 로그아웃 시 동일 회원의 다른 세션 유지
+    @Test
+    void keepSameUserSessionTest() {
+        String userId = "logoutUser";
+
+        userService.signup(userId, PASSWORD);
+
+        String token1 = userService.login(userId, PASSWORD);
+        String token2 = userService.login(userId, PASSWORD);
+
+        VerifiedSession session = authTokenManager.verify(token1)
+                .orElseThrow();
+
+        userService.logout(session.tokenHash());
+
+        // 로그아웃한 토큰 무효화
+        assertThat(authTokenManager.verify(token1)).isEmpty();
+
+        // 동일 회원의 다른 토큰 유지
+        assertThat(authTokenManager.verify(token2))
+                .map(VerifiedSession::userId)
+                .hasValue(userId);
+    }
+
+    // 로그아웃 시 다른 회원의 세션 유지
+    @Test
+    void keepOtherUserSessionTest() {
+        String userId = "logoutUser";
+        String otherUserId = "otherUser";
+
+        userService.signup(userId, PASSWORD);
+        userService.signup(otherUserId, PASSWORD);
+
+        String token = userService.login(userId, PASSWORD);
+        String otherToken = userService.login(otherUserId, PASSWORD);
+
+        VerifiedSession session = authTokenManager.verify(token)
+                .orElseThrow();
+
+        userService.logout(session.tokenHash());
+
+        assertThat(authTokenManager.verify(token)).isEmpty();
+
+        assertThat(authTokenManager.verify(otherToken))
+                .map(VerifiedSession::userId)
+                .hasValue(otherUserId);
+    }
+
+    // 비밀번호 변경 시 해당 회원의 모든 세션 무효화
+    @Test
+    void changePasswordRevokeAllSessionsTest() {
+        String userId = "passwordUser";
+        String otherUserId = "otherUser";
+
+        userService.signup(userId, PASSWORD);
+        userService.signup(otherUserId, PASSWORD);
+
+        String token1 = userService.login(userId, PASSWORD);
+        String token2 = userService.login(userId, PASSWORD);
+        String otherToken = userService.login(otherUserId, PASSWORD);
+
+        userService.changePassword(
+                userId, PASSWORD, NEW_PASSWORD);
+
+        // 기존 토큰 전체 무효화
+        assertThat(authTokenManager.verify(token1)).isEmpty();
+        assertThat(authTokenManager.verify(token2)).isEmpty();
+
+        // 다른 회원의 토큰 유지
+        assertThat(authTokenManager.verify(otherToken))
+                .map(VerifiedSession::userId)
+                .hasValue(otherUserId);
+
+        // 변경된 비밀번호로 로그인 성공
+        String newToken = userService.login(userId, NEW_PASSWORD);
+
+        assertThat(authTokenManager.verify(newToken))
+                .map(VerifiedSession::userId)
+                .hasValue(userId);
+    }
+
+    // 현재 비밀번호 불일치 시 기존 세션 유지
+    @Test
+    void passwordMismatchKeepSessionsTest() {
+        String userId = "passwordUser";
+
+        userService.signup(userId, PASSWORD);
+
+        String token = userService.login(userId, PASSWORD);
+
+        assertThatThrownBy(() ->
+                userService.changePassword(
+                        userId, "Wrong123!", NEW_PASSWORD))
+                .isInstanceOf(PasswordMismatchException.class);
+
+        // 기존 토큰 유지
+        assertThat(authTokenManager.verify(token))
+                .map(VerifiedSession::userId)
+                .hasValue(userId);
+    }
+
+    // 회원 탈퇴 시 해당 회원의 모든 세션 무효화
+    @Test
+    void withdrawRevokeAllSessionsTest() {
+        String userId = "withdrawUser";
+        String otherUserId = "otherUser";
+
+        userService.signup(userId, PASSWORD);
+        userService.signup(otherUserId, PASSWORD);
+
+        String token1 = userService.login(userId, PASSWORD);
+        String token2 = userService.login(userId, PASSWORD);
+        String otherToken = userService.login(otherUserId, PASSWORD);
+
+        userService.withdraw(userId);
+
+        // 탈퇴 회원의 모든 토큰 무효화
+        assertThat(authTokenManager.verify(token1)).isEmpty();
+        assertThat(authTokenManager.verify(token2)).isEmpty();
+
+        // 다른 회원의 토큰 유지
+        assertThat(authTokenManager.verify(otherToken))
+                .map(VerifiedSession::userId)
+                .hasValue(otherUserId);
+
+        // 탈퇴 회원 삭제 확인
         assertThat(userService.isUserIdAvailable(userId))
                 .isTrue();
     }

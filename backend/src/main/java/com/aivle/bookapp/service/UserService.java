@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.time.Instant;
 import java.util.List;
 
 @Slf4j
@@ -35,7 +34,6 @@ public class UserService {
     private final BookRepository bookRepository;
     private final BookLikeRepository bookLikeRepository;
     private final CoverUtil coverUtil;
-    // private final RevokedTokenRepository revokedTokenRepository;
 
     // USER-01. 회원가입 (POST /auth/signup)
     @Transactional
@@ -125,8 +123,10 @@ public class UserService {
             String newPassword
     ) {
         User user = findAuthenticatedUser(userId);
-
         changePassword(user, currentPassword, newPassword);
+
+        // 비밀번호 변경 시 기존 로그인 세션 전체 삭제
+        authTokenManager.revokeAll(userId);
     }
 
     // 회원 비밀번호 변경 로직
@@ -145,9 +145,6 @@ public class UserService {
 
         // 회원 비밀번호 변경
         user.setPasswordHash(newPasswordHash);
-
-        // TODO: User Entity 변경 후 비밀번호 변경 시각 갱신
-        // user.setPasswordChangedAt(Instant.now());
     }
 
 
@@ -197,23 +194,12 @@ public class UserService {
 
 
     // USER-07. 로그아웃 (POST /auth/logout)
-    // TODO: RevokedToken Entity 및 Repository 구현 후 주석 해제
-    /*
     @Transactional
-    public void logout(String jti, Instant expiresAt) {
-        // 요청에 사용된 토큰 무효화
-        revokedTokenRepository.save(
-                new RevokedToken(jti, expiresAt)
-        );
+    public void logout(String tokenHash) {
 
-        // 만료된 토큰 무효화 기록 정리
-        revokedTokenRepository.deleteByExpiresAtBefore(Instant.now());
+        // 현재 요청에 사용된 로그인 세션 삭제
+        authTokenManager.revoke(tokenHash);
     }
-    */
-    public void logout(String userId) {
-        throw new UnsupportedOperationException("로그아웃 구현 예정");
-    }
-
 
     // 공통 비즈니스 로직
 

@@ -44,6 +44,7 @@ class UserCoverServiceTest {
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
         registry.add("app.covers.dir", () -> tempDir.toString());
+        registry.add("spring.datasource.url", () -> "jdbc:h2:mem:user-cover-test");
     }
 
     // 테스트용 이미지 Data URL 생성
