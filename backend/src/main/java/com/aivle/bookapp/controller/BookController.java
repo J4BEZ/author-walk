@@ -2,7 +2,10 @@ package com.aivle.bookapp.controller;
 
 import com.aivle.bookapp.auth.LoginUser;
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.dto.BookLikeResponse;
+import com.aivle.bookapp.dto.BookResponse;
 import com.aivle.bookapp.dto.BookUpdateRequest;
+import com.aivle.bookapp.service.BookLikeService;
 import com.aivle.bookapp.service.BookService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,36 +21,38 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookController {
     private final BookService bookService;
+    private final BookLikeService bookLikeService;
 
-    // BOOK-01 목록 조회
+    // BOOK-01 목록 조회 (로그인 선택: 로그인 시 liked 반영)
     @GetMapping
-    public List<Book> getBooks() {
-        return bookService.findAll();
+    public List<BookResponse> getBooks(@LoginUser(required = false) String userId) {
+        return bookService.findAllResponse(userId);
     }
 
-    // BOOK-02 상세 조회
+    // BOOK-02 상세 조회 (로그인 선택: 로그인 시 liked 반영)
     @GetMapping("/{id}")
-    public Book getBook(@PathVariable Long id) {
-        return bookService.findById(id);
+    public BookResponse getBook(@LoginUser(required = false) String userId,
+                                @PathVariable Long id) {
+        return bookService.findByIdResponse(id, userId);
     }
 
     // BOOK-03 등록
     @PostMapping
-    public ResponseEntity<Book> createBook(@LoginUser String userId,
-                                           @Valid @RequestBody Book book) {
+    public ResponseEntity<BookResponse> createBook(@LoginUser String userId,
+                                                   @Valid @RequestBody Book book) {
 
-        Book saved = bookService.create(book, userId);
+        BookResponse saved = bookService.createResponse(book, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     // BOOK-04 부분 수정 + AI 표지 저장
     @PatchMapping("/{id}")
-    public Book updateBook(
+    public BookResponse updateBook(
             @LoginUser String userId,
             @PathVariable Long id,
             @Valid @RequestBody BookUpdateRequest request) {
 
-        return bookService.update(id, request, userId);
+        return bookService.updateResponse(id, request, userId);
     }
 
     // BOOK-05 삭제
@@ -57,5 +62,12 @@ public class BookController {
 
         bookService.delete(id, userId);
         return ResponseEntity.noContent().build();
+    }
+
+    // 좋아요 토글 (로그인 필수)
+    @PostMapping("/{id}/likes")
+    public BookLikeResponse toggleLike(@LoginUser String userId,
+                                       @PathVariable Long id) {
+        return bookLikeService.toggleLike(id, userId);
     }
 }
