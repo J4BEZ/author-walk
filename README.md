@@ -757,11 +757,11 @@ return bookRepository.save(existing);
 
 | 메인 | 전체 작품 |
 | --- | --- |
-| ![메인 화면](frontend/docs/assets/readme-screenshots/main.png) | ![전체 작품 목록](frontend/docs/assets/readme-screenshots/books.png) |
+| ![메인 화면](frontend/docs/assets/readme-screenshots/main-current.png) | ![전체 작품 목록](frontend/docs/assets/readme-screenshots/books-current.png) |
 
 | 작품 등록 | 작품 상세 |
 | --- | --- |
-| ![등록 화면](frontend/docs/assets/readme-screenshots/book-create-signed-in.png) | ![작품 상세 화면](frontend/docs/assets/readme-screenshots/book-detail-owner.png) |
+| ![작품 등록 화면](frontend/docs/assets/readme-screenshots/book-create-current.png) | ![작품 수정 및 AI 표지 생성 화면](frontend/docs/assets/readme-screenshots/book-edit-ai-cover.png) |
 
 ## 8. Frontend
 
