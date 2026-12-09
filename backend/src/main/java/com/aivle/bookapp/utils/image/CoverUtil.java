@@ -330,4 +330,15 @@ public class CoverUtil {
             );
         }
     }
+
+    public void validateCover(String dataUrl) {
+        byte[] imageBytes = decodeDataUrl(dataUrl);
+
+        String mimeType = dataUrl.substring(
+                "data:image/".length(),
+                dataUrl.indexOf(';')
+        );
+
+        readImage(imageBytes, mimeType);
+    }
 }
