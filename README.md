@@ -42,9 +42,9 @@ flowchart LR
 flowchart LR
     U[사용자 브라우저] --> F[React / Vite]
     F <-->|REST API / JSON / Bearer Token| B[Spring Boot]
-    F <-->|사용자 API Key / 분석 및 이미지 생성| O[OpenAI API]
     B --> C[Controller]
     C --> S[Service]
+    S <-->|서버 API Key / 작품 분석 및 표지 생성| O[OpenAI API]
     S --> R[Repository / JPA]
     R --> DB[(H2 / PostgreSQL)]
     S --> V[표지 이미지 파일 저장소]
@@ -53,7 +53,7 @@ flowchart LR
 
 - 로컬: React + Spring Boot + H2 인메모리 DB
 - 배포 구성: Vercel 프론트엔드 + Railway 백엔드·PostgreSQL + 이미지 영구 저장용 Volume
-- AI 연동: 브라우저에서 OpenAI API를 호출하고, 생성된 표지를 Spring Boot API를 통해 저장
+- AI 연동: React가 Spring Boot에 작품 분석 또는 표지 생성을 요청합니다. Spring Boot는 서버 환경변수 `OPENAI_API_KEY`로 OpenAI API를 호출하고 결과를 React에 반환합니다. 사용자가 선택한 표지는 Spring Boot API로 저장합니다.
 
 ## 2. 기술 스택
 
