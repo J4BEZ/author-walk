@@ -6,7 +6,7 @@ import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.exception.BookAccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.repository.BookRepository;
-import com.aivle.bookapp.util.CoverUtil;
+import com.aivle.bookapp.utils.image.CoverUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
