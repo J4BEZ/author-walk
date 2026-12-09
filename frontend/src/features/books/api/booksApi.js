@@ -9,6 +9,8 @@ import { createRequest, request as apiRequest } from '#src/api/client.js';
 import { isImageDataUrl } from '#src/utils/validation/image.js';
 import { queryBooks, toBookQuery } from '../utils/bookQuery.js';
 
+// 서버의 이미지 생성 대기 시간과 응답 본문 전송 시간을 포함합니다.
+const COVER_GENERATION_TIMEOUT_MS = 150_000;
 
 // 조회 요청에서 기존 오류 형식을 유지합니다.
 const request = createRequest({
@@ -128,6 +130,7 @@ export async function generateBookCover({ title, author, content, genre = '', su
     method: 'POST',
     token,
     expectedStatus: 200,
+    timeoutMs: COVER_GENERATION_TIMEOUT_MS,
     body: {
       title: title.trim(),
       author: author.trim(),
