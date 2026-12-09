@@ -1,18 +1,18 @@
-# 작가의 산책 — Railway · Vercel 배포 가이드
+# 작가의 산책 — Railway · Vercel 서버 구축 및 배포 가이드
 
-> 작성 기준: 2026-12-08 (KST) | 대상: 팀 개발자 및 배포 담당자 | 환경: `dev` 파일럿
+> 대상: 팀 개발자 및 배포 담당자 | 배포 환경: `dev` 파일럿
 >
-> 파일럿 Railway/Vercel 배포 설정과 HTTP 로그를 기준으로 정리했다. 팀 협업 저장소의 CORS 설정을 활용하는 방법을 안내한다.
+> 문서의 저장소명, 프로젝트명, 공개 도메인은 모두 예시이다. 실제 배포 시 발급된 값으로 교체한다. 프로젝트 내부 디렉토리와 API 경로는 기존 소스코드 구조를 유지한다.
 
 ## 1. 배포 구성
 
 | 구분 | 기술 / 서비스 | 역할 |
 | --- | --- | --- |
-| 소스 관리 | GitHub `J4BEZ/author-walk` | 코드 및 협업 브랜치 관리 |
-| 프론트엔드 | React + Vite / Vercel | 사용자 화면 및 API 요청 |
-| 백엔드 | Java 17 + Spring Boot / Railway | 회원 인증, 작품 조회·관리 API |
-| 데이터베이스 | PostgreSQL 18 / Railway | 회원 및 작품 데이터 저장 |
-| 파일 저장 | Railway Volume | 작품 표지 이미지 등 영구 저장 |
+| 소스 관리 | GitHub | 소스코드 및 브랜치 관리 |
+| 프론트엔드 | React + Vite / Vercel | 사용자 화면 제공 |
+| 백엔드 | Java 17 + Spring Boot / Railway | 회원 인증 및 작품 관리 API |
+| 데이터베이스 | PostgreSQL / Railway | 회원 및 작품 데이터 저장 |
+| 파일 저장 | Railway Volume | 작품 표지 이미지 영구 저장 |
 
 ```mermaid
 flowchart LR
@@ -25,106 +25,147 @@ flowchart LR
     P --- D[postgres-volume]
 ```
 
-프론트엔드의 정적 파일은 Vercel에서 제공하고, 실제 API 요청은 사용자의 브라우저에서 Railway로 전송한다. PostgreSQL은 백엔드에서 접속한다. Cloudflare Quick Tunnel과 달리 개발자의 PC에서 로컬 서버를 계속 실행할 필요가 없다.
+Vercel은 프론트엔드 정적 파일을 제공하고, 사용자 브라우저는 Railway 백엔드에 API 요청을 전송한다. 백엔드는 Railway 내부 네트워크를 통해 PostgreSQL에 연결한다. 배포 후에는 개발자 PC에서 서버를 실행할 필요가 없다.
 
-### 배포 주소 예시
+### 프로젝트 구조
 
-GitHub는 팀 협업 저장소를 사용한다. Vercel과 Railway의 예시 주소 및 프로젝트 이름은 실제 배포 값으로 바꿔 사용한다.
+```text
+example-repository/
+├── frontend/     # React + Vite
+├── backend/      # Spring Boot + Gradle
+└── docs/         # 프로젝트 문서
+```
 
-| 항목 | 주소 / 예시 값 |
+### 배포 설정 예시
+
+| 항목 | 예시 값 |
 | --- | --- |
-| GitHub | https://github.com/J4BEZ/author-walk |
-| Vercel | https://example-frontend.vercel.app |
-| Railway 백엔드 | https://example-backend.up.railway.app |
-| Railway 프로젝트 | `example-railway-project` (`production` 환경) |
-| 배포 브랜치 | `dev` (현재 파일럿용) |
+| GitHub 저장소 | `example-owner/example-repository` |
+| 배포 브랜치 | `dev` |
+| Railway 프로젝트 | `example-railway-project` |
+| Railway 환경 | `production` |
+| Railway 백엔드 서비스 | `example-backend` |
+| Railway DB 서비스 | `Postgres` |
+| Railway 백엔드 주소 | `https://example-backend.up.railway.app` |
+| Vercel 프로젝트 | `example-frontend` |
+| Vercel 프론트엔드 주소 | `https://example-frontend.vercel.app` |
 
-> 같은 프로젝트에서 재배포하면 기본 서비스 도메인은 보통 유지된다. 프로젝트 삭제 후 재생성하거나 도메인을 직접 변경하면 주소가 달라질 수 있다. 새 주소가 생기면 양쪽 설정을 확인한다.
+### 배포 순서
 
-## 2. 최초 배포 순서
+1. GitHub 저장소 및 배포 브랜치 준비
+2. Railway 신규 프로젝트 및 PostgreSQL 생성
+3. Spring Boot 서비스 연결, 환경변수 및 Volume 설정
+4. 백엔드 배포 및 공개 도메인 생성
+5. Vercel 프로젝트 생성, API 주소 설정 및 프론트엔드 배포
+6. Railway CORS 설정 변경 및 재배포
+7. API 통신 및 데이터 영속성 검증
 
-1. GitHub `dev`에 프론트엔드 및 백엔드 코드 반영
-2. Railway 프로젝트 생성 → PostgreSQL 추가
-3. Railway에 Spring Boot 배포 및 공개 도메인 생성
-4. Vercel에 React 배포 (Railway 주소를 환경변수로 설정)
-5. Vercel 고정 서비스 도메인 확인
-6. Railway의 CORS 허용 도메인 설정 및 백엔드 재배포
-7. 조회, 회원가입, 로그인 및 데이터 영속성 테스트
+## 2. GitHub 저장소 준비
 
-## 3. Railway 설정
+1. 배포 대상 브랜치(`dev`)에 최신 `frontend/`와 `backend/` 코드를 반영한다.
+2. Railway와 Vercel에서 해당 GitHub 저장소에 접근할 수 있도록 GitHub App 권한을 부여한다. 비공개 저장소를 공개로 변경할 필요는 없다.
+3. 환경변수 파일(`.env`), DB 비밀번호, API Key 등 비밀값이 저장소에 커밋되지 않았는지 확인한다.
 
-### 3.1 PostgreSQL 생성
+## 3. Railway — 백엔드 및 데이터베이스 구축
 
-Railway에서 New Project → Add Service → PostgreSQL을 선택한다. 기존 `example-railway-project` 프로젝트를 재사용할 경우 데이터베이스를 다시 만들지 않는다.
+### 3.1 프로젝트 및 PostgreSQL 생성
 
-현재 PostgreSQL은 전용 `postgres-volume`(500 MB)에 연결되어 있으며 백엔드는 `postgres.railway.internal:5432`를 통해 접속한다. 내부 네트워크를 사용하고 DB 비밀번호는 코드나 문서에 기록하지 않는다.
+1. [Railway](https://railway.com/) → **New Project** → **Empty Project**를 선택한다.
+2. 프로젝트 이름을 `example-railway-project`로 지정한다.
+3. 프로젝트 내부에서 **New / Add Service → Database → PostgreSQL**을 선택한다.
+4. `Postgres` 서비스의 배포 상태가 `SUCCESS`인지 확인한다.
+5. 데이터베이스에 영구 저장용 `postgres-volume`이 연결되어 있는지 확인한다.
+
+PostgreSQL은 Spring Boot와 같은 Railway 프로젝트 및 환경에 구성한다. 백엔드에서 DB에 연결할 때는 공개 주소 대신 내부 네트워크와 서비스 참조 변수를 사용한다. 별도로 DB를 외부에 공개할 필요가 없다.
 
 ### 3.2 Spring Boot 서비스 생성
 
-GitHub 저장소를 연결하고 `example-backend` 서비스를 구성한다.
+Railway 프로젝트에서 **New / Add Service → GitHub Repo**를 선택하고 배포할 저장소를 연결한다. 서비스 이름은 `example-backend`로 지정한다.
 
-| 항목 | 현재 확인된 설정 |
+서비스의 **Settings**에서 다음 값을 설정한다.
+
+| 항목 | 설정 값 |
 | --- | --- |
-| Source Repository | `J4BEZ/author-walk` |
+| Source Repository | `example-owner/example-repository` |
 | Branch | `dev` |
 | Root Directory | `/backend` |
 | Builder | Railpack |
-| Java | 17 |
-| Target Port | `8080` |
-| Volume | `backend-data`, `/data` (500 MB) |
-| Region | IAD (미국 동부, 현재 설정) |
+| Java Version | 17 |
+| Target Port | `8080` (공개 도메인 설정 시) |
+| Build Command | 기본 자동 감지 사용 |
 
-현재 확인된 Start Command:
+**Start Command**
 
 ```bash
 sh -c 'java $JAVA_OPTS -Dserver.port=$PORT -jar $(ls -1 build/libs/*.jar | grep -v plain | head -1)'
 ```
 
-이 명령은 기존 프로젝트에서 정상 동작한 설정이다. 신규 배포 시 빌드 산출물 경로가 달라지면 조정한다.
+`/backend`를 Root Directory로 설정하면 실행 JAR는 `build/libs/`에 생성된다. 위 명령은 실행할 수 없는 `plain` JAR를 제외하고 Spring Boot JAR를 실행한다. 자동 빌드가 실패하거나 JAR가 생성되지 않으면 빌드 로그를 확인하고 필요에 따라 `./gradlew bootJar`를 Build Command로 지정한다.
 
-파일럿 첫 배포에서 빌드는 성공했지만, Railpack이 생성한 시작 명령은 멀티모듈 경로(`*/build/libs/*jar`)를 찾았다. 서비스의 Root Directory가 `/backend`여서 실행 JAR는 `build/libs/`에 있었고, Java는 실행 인자를 받지 못해 `Usage`를 출력하고 종료했다. 이 시점에는 Spring Boot 기동과 DB 연결이 시작되지 않았다.
+> GitHub 연결 직후 자동 배포가 시작될 수 있다. 환경변수와 시작 명령을 모두 설정한 뒤 변경사항을 적용해 새 배포를 생성한다.
 
-위 Start Command는 `build/libs/`에서 `plain` JAR를 제외하고 실행 JAR를 선택한다. 기존 배포의 **Redeploy**를 눌렀을 때는 이전 시작 명령으로 두 차례 실패했다. 서비스 설정 변경을 적용해 새 배포를 생성한 뒤, 파일럿 배포 `c17ead47`에서 Java 17과 `postgres` 프로필로 Spring Boot가 약 4.5초 만에 시작했고 Tomcat이 `8080`에서 기동했다.
+### 3.3 표지 이미지 저장용 Volume 연결
 
-Railway 대시보드에서 Start Command를 변경해도 로컬 서버 실행에는 영향이 없다. 로컬에서는 IntelliJ에서 `BookappApplication`을 실행하거나, Windows PowerShell에서 저장소 루트 기준으로 다음 명령을 실행한다.
+1. `example-backend` 서비스에 Volume을 추가한다.
+2. 다음과 같이 설정한다.
 
-```powershell
-cd backend
-.\gradlew.bat bootRun
+| 항목 | 설정 값 |
+| --- | --- |
+| Volume 이름 | `backend-data` |
+| Mount Path | `/data` |
+| 용량 | 500 MB (예시, 플랜에 따라 조정) |
+| 이미지 저장 디렉토리 | `/data/covers` |
+
+Volume을 사용하지 않으면 재배포 과정에서 컨테이너 내부에 저장한 표지 이미지가 유실될 수 있다. PostgreSQL의 Volume과 백엔드 이미지 저장용 Volume은 별개로 관리한다.
+
+### 3.4 백엔드 환경변수 설정
+
+Railway → `example-railway-project` → `example-backend` → **Variables**에서 다음 변수를 추가한다.
+
+| Variable Name | Value | 용도 |
+| --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `postgres` | PostgreSQL 프로필 활성화 |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` | JDBC 접속 주소 |
+| `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` | DB 사용자 |
+| `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` | DB 비밀번호 참조 |
+| `SPRING_JPA_HIBERNATE_DDL_AUTO` | `update` | 빈 파일럿 DB 최초 스키마 생성용 |
+| `RAILPACK_JDK_VERSION` | `17` | Java 버전 지정 |
+| `COVERS_DIR` | `/data/covers` | 표지 이미지 저장 경로 |
+| `APP_CORS_ALLOWED_ORIGINS` | `https://example-frontend.vercel.app` | 프론트엔드 Origin 허용 |
+
+- `${{Postgres.변수명}}`은 Railway 서비스 참조 변수이다. DB 서비스 이름이 다르면 실제 이름으로 변경한다. DB 접속 정보를 직접 복사하거나 문서에 기록하지 않는다.
+- Vercel 주소가 아직 발급되지 않았다면 CORS에 예시 주소를 임시로 설정하고 5절에서 실제 도메인으로 변경한다.
+- `postgres` 프로필은 기본적으로 `ddl-auto: validate`를 사용한다. 완전히 비어 있는 신규 파일럿 DB에 한해 `update`로 첫 기동하여 테이블을 생성한다. 기존 데이터가 있는 DB는 스키마 변경을 검토한 뒤 별도 마이그레이션을 적용한다.
+- 최초 스키마 생성 및 정상 기동을 확인한 뒤 `SPRING_JPA_HIBERNATE_DDL_AUTO` 환경변수를 제거해 기본값 `validate`로 복귀하고 다시 배포한다.
+
+### 3.5 공개 도메인 생성 및 배포 확인
+
+1. `example-backend` → **Settings → Networking → Public Networking → Generate Domain**을 선택한다.
+2. Target Port를 `8080`으로 설정한다. 서버가 사용하는 `PORT`와 일치해야 한다.
+3. 발급된 HTTPS 주소를 확인하고 Railway의 **Deploy**로 변경사항을 적용한다.
+4. 배포 상태가 `SUCCESS`인지 확인하고 Deploy Logs를 점검한다.
+
+확인할 로그:
+
+- `postgres` 프로필 활성화
+- PostgreSQL JDBC 연결 및 HikariPool 초기화 성공
+- Tomcat 기동 및 `Started BookappApplication` 출력
+
+공개 API 확인 예시:
+
+```text
+https://example-backend.up.railway.app/books
 ```
 
-### 3.3 환경변수
+`GET /books`의 응답이 HTTP 200이면 작품 목록 API가 응답하는 상태이다. 신규 DB는 `[]`를 반환할 수 있다. `/` 또는 `/api/books`가 404를 반환하더라도 현재 구현된 API 경로가 아니라면 서버 장애로 단정하지 않는다.
 
-Railway → `example-railway-project` → `example-backend` → Variables.
+## 4. Vercel — 프론트엔드 구축
 
-| Variable Name | 값 / 설정 방법 |
-| --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `postgres` |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` (참조 변수 사용 예시) |
-| `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` |
-| `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
-| `SPRING_JPA_HIBERNATE_DDL_AUTO` | `update` (빈 파일럿 DB의 첫 스키마 생성에만 임시 사용) |
-| `RAILPACK_JDK_VERSION` | `17` |
-| `COVERS_DIR` | `/data/covers` (로그에서 확인한 경로) |
-| `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:5173,https://example-frontend.vercel.app` |
+### 4.1 프로젝트 생성 및 빌드 설정
 
-DB 참조 변수는 PostgreSQL 서비스 이름 및 실제 제공 변수에 맞게 선택한다. 위 DB 연결 변수의 실제 값과 DDL 설정값은 비밀값 접근 제한으로 조회하지 않았으며, JDBC 연결 성공은 로그에서 확인했다. `APP_CORS_ALLOWED_ORIGINS` 값은 배포 담당자가 입력한 값 기준이다. 새 도메인이 아직 없다면 로컬 주소만 넣고 5단계에서 추가한다.
+[Vercel](https://vercel.com/) → **Add New → Project** → 배포할 GitHub 저장소를 **Import**한다.
 
-빈 파일럿 DB에서 `update`로 첫 기동에 성공하면 Railway 백엔드의 **Variables**에서 `SPRING_JPA_HIBERNATE_DDL_AUTO`를 제거하고 변경사항을 적용해 새 배포를 생성한다. 그러면 `postgres` 프로필의 기본값인 `validate`가 적용된다. 백엔드가 정상 기동하고 `GET /books`가 `200`을 반환하는지 확인한다.
-
-### 3.4 공개 도메인 생성 및 확인
-
-Railway → `example-backend` → Settings → Networking → Public Networking → Generate Domain. 이미 생성된 도메인이 있으면 재사용한다. Target Port는 `8080`으로 설정한다.
-
-- API 확인: https://example-backend.up.railway.app/books
-- `GET /books`가 200이면 API 경로가 정상적으로 응답하는 상태이다.
-- `/` 또는 `/api/books`는 현재 구현에 없는 경로로 404가 발생할 수 있다.
-
-## 4. Vercel 설정
-
-Vercel → Add New Project → GitHub `J4BEZ/author-walk` Import.
-
-| 항목 | 설정 |
+| 항목 | 설정 값 |
 | --- | --- |
 | Project Name | `example-frontend` |
 | Framework Preset | Vite |
@@ -132,128 +173,138 @@ Vercel → Add New Project → GitHub `J4BEZ/author-walk` Import.
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
 | Install Command | 기본값 (lockfile에 맞는 패키지 매니저) |
-| Node.js Version | 프로젝트 호환 버전 또는 기본값 |
-| Production Branch | `dev` (현재 파일럿용) |
+| Node.js Version | `24.x` (프로젝트 요구사항인 24.7 이상 충족 확인) |
+| Production Branch | `dev` (파일럿 기준) |
 
-Root Directory와 빌드 명령은 프로젝트 구조에 따른 설정 가이드이며, 최신 Vercel 빌드 설정 전체를 직접 확인한 것은 아니다. 이미 정상 배포된 프로젝트라면 삭제하지 말고 유지한다.
+Production Branch는 필요하면 프로젝트 **Settings → Git**에서 설정한다. Railway와 Vercel이 같은 배포 브랜치를 참조하도록 한다.
 
-### 4.1 프론트엔드 환경변수 설정 (필수)
+### 4.2 프론트엔드 환경변수 설정
 
-Vercel → Project → Settings → Environment Variables.
+프로젝트 생성 화면의 **Environment Variables** 또는 생성 후 **Settings → Environment Variables**에서 다음 변수를 등록한다.
+
+| Variable Name | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://example-backend.up.railway.app` |
 
 ```dotenv
 VITE_API_URL=https://example-backend.up.railway.app
 ```
 
-적용 범위: Production, Preview. Development는 로컬 설정에 맞춰 선택한다.
+- 실제 Railway 백엔드 HTTPS 도메인으로 교체한다.
+- 적용 범위는 Production, 필요 시 Preview로 지정한다.
+- 주소 끝에 `/` 또는 `/api`를 추가하지 않는다. 현재 API는 `/books`, `/auth/login` 등의 경로를 사용한다.
+- `VITE_` 환경변수는 브라우저 번들에 포함된다. DB 비밀번호 및 OpenAI API Key 같은 비밀값을 등록하지 않는다.
 
-- 반드시 `https://`를 포함한다.
-- 현재 API 경로가 `/books`, `/auth/login`이므로 기본 주소에 `/api`나 마지막 `/`를 추가하지 않는다.
-- Vite의 `VITE_` 변수는 브라우저에 노출되므로 공개 API 주소만 넣는다. DB 비밀번호, OpenAI API Key 등은 넣지 않는다.
-- 환경변수 변경 후에는 Vercel에서 최신 배포를 **Redeploy**해야 새 빌드에 반영된다.
+### 4.3 프론트엔드 배포 및 도메인 확인
 
-### 4.2 도메인 확인
+1. **Deploy**를 실행하고 배포 상태가 `READY`인지 확인한다.
+2. **Domains**에서 고정 서비스 주소를 확인한다. 예: `https://example-frontend.vercel.app`.
+3. 주소를 복사해 Railway의 CORS 설정에 사용한다.
 
-Deploy 완료 후 Domains에서 고정 서비스 주소를 확인한다. `https://example-frontend.vercel.app`은 예시이며, 실제 발급된 주소를 Railway의 CORS 허용 목록에 넣는다.
+팀원 외의 사용자도 접속해야 한다면 Vercel의 Deployment Protection 설정 및 공유 범위를 확인한다. 공개 접근 여부는 팀의 정책에 따라 결정한다.
 
-SPA의 직접 URL 접근/새로고침에서만 404가 발생하는 경우 `frontend/vercel.json`의 SPA rewrite 설정을 확인한다. 이번 API 통신 장애의 직접 원인으로 확인된 사항은 아니므로 기존 설정을 먼저 검토한다.
+SPA에서 직접 경로 접근 또는 새로고침 시 404가 발생하면 `frontend/vercel.json`의 rewrite 설정을 확인한다. 설정이 없는 경우 다음과 같이 구성할 수 있다. 기존 설정이 있다면 덮어쓰지 말고 필요한 항목만 반영한다.
 
-## 5. CORS 수정 및 환경변수 적용
-
-프론트엔드와 백엔드의 Origin이 다르므로 Spring Boot에서 프론트엔드 Origin을 허용해야 한다.
-
-### 5.1 기존 백엔드 CORS 설정
-
-팀 `dev`의 `backend/src/main/resources/application.yaml`은 `APP_CORS_ALLOWED_ORIGINS`를 `app.cors.allowed-origins`에 연결한다. `backend/src/main/java/com/aivle/bookapp/config/WebConfig.java`는 이 설정을 읽어 허용 주소를 등록한다. Vercel 주소가 바뀌면 Railway 백엔드의 환경변수를 수정한다.
-
-### 5.2 Railway 환경변수 변경
-
-```dotenv
-APP_CORS_ALLOWED_ORIGINS=http://localhost:5173,https://example-frontend.vercel.app
+```json
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
 ```
 
-Origin은 스킴 + 호스트(+ 포트)이며 경로 또는 마지막 `/`를 붙이지 않는다. 여러 Origin은 쉼표로 구분한다. Vercel Preview 주소가 달라지면 필요한 주소만 별도로 허용한다.
+## 5. 프론트엔드와 백엔드 연결 — CORS
+
+Vercel과 Railway의 Origin이 다르므로 Spring Boot가 프론트엔드 Origin을 허용해야 한다.
+
+### 5.1 관련 소스코드 경로
+
+| 파일 경로 | 역할 |
+| --- | --- |
+| `backend/src/main/resources/application.yaml` | `APP_CORS_ALLOWED_ORIGINS`를 `app.cors.allowed-origins`에 연결 |
+| `backend/src/main/java/com/aivle/bookapp/config/WebConfig.java` | 허용 Origin 및 HTTP 메서드, 헤더 등록 |
+| `frontend/vercel.json` | SPA 경로 rewrite 설정 |
+
+기존 CORS 구현이 환경변수를 읽는 구조이므로 도메인이 변경될 때마다 소스코드를 수정할 필요는 없다.
+
+### 5.2 Railway CORS 환경변수 변경
+
+Railway → `example-backend` → **Variables**에서 Vercel의 실제 고정 서비스 도메인을 등록한다.
+
+```dotenv
+APP_CORS_ALLOWED_ORIGINS=https://example-frontend.vercel.app
+```
+
+Preview 환경도 백엔드에 연결해야 한다면 필요한 Origin만 쉼표로 구분해 추가한다.
+
+```dotenv
+APP_CORS_ALLOWED_ORIGINS=https://example-frontend.vercel.app,https://example-preview.vercel.app
+```
+
+Origin은 스킴과 호스트(필요 시 포트)로 구성한다. 경로 또는 마지막 `/`를 넣지 않는다.
 
 ### 5.3 변경사항 반영
 
-Railway 백엔드 서비스의 **Variables**에서 `APP_CORS_ALLOWED_ORIGINS`를 설정한 뒤, 프로젝트 화면의 **Deploy**를 눌러 변경사항을 적용한다. 배포에 성공하면 Vercel에서 작품 목록을 열고 브라우저 개발자 도구에서 `GET /books`가 `200`을 반환하는지 확인한다. 백엔드 주소도 바뀌었다면 Vercel의 `VITE_API_URL`을 갱신하고 프론트엔드를 재배포한다.
+1. Railway에서 **Deploy**를 눌러 CORS 환경변수 변경사항을 반영한다.
+2. 백엔드 배포가 `SUCCESS`인지 확인한다.
+3. Vercel 사이트에 접속하여 작품 목록을 조회한다.
 
-## 6. 실제 발생한 오류 및 해결 과정 (AS-IS → TO-BE)
+Railway 주소가 변경되면 Vercel의 `VITE_API_URL`을 수정한 뒤 **Redeploy**한다. Vite 환경변수는 빌드 시 반영되므로 기존 빌드에는 자동으로 적용되지 않는다.
 
-| 문제 | 원인 / 확인 근거 | 해결 |
+## 6. 배포 검증
+
+아래 항목은 신규 배포 시 확인할 기준이며, 실제 검증 결과를 의미하지 않는다.
+
+| 기능 | Method / API | 정상 응답 |
 | --- | --- | --- |
-| 전체 작품 조회, 로그인 실패 | 기존 Vercel JS 번들에서 API 기본 주소의 `https://` 누락 확인. 브라우저가 상대 경로로 해석 | `VITE_API_URL`을 HTTPS 포함 주소로 변경 후 Vercel 재배포 |
-| 작품 조회, 아이디 중복 확인 실패 지속 | Railway 로그에 실제 `GET /books`, `GET /auth/userIdAvailability` 403 확인. 새 Vercel Origin과 CORS 설정 불일치 의심 | Railway `APP_CORS_ALLOWED_ORIGINS` 추가 및 Spring Boot CORS 코드 반영 후 재배포. 이후 200/201 확인 |
-| `/api/books` 또는 `/` 404 | 해당 경로는 현재 API 경로와 다름 | `/books` 사용 |
-| 전체 작품 목록이 비어 있음 | 조회는 200. 신규 PostgreSQL에 기존 로컬 작품 데이터가 없을 가능성 | 응답이 `[]`인지 확인하고 새 작품을 등록해 조회 테스트. 기존 데이터 필요 시 별도 마이그레이션 |
-
-프로젝트 재생성 과정에서 Vercel 도메인이 변경되었다. 같은 프로젝트를 유지하면서 재배포하는 것이 권장된다.
-
-## 7. 배포 검증 결과
-
-Railway HTTP 로그 기준, CORS 수정 후 실제 사용자 요청 결과(2026-12-08 KST):
-
-| 기능 | Method / API | 응답 | 확인 시각 |
-| --- | --- | --- | --- |
-| 전체 작품 조회 | GET `/books` | 200 | 17:37:52, 17:38:32 |
-| 아이디 중복 확인 | GET `/auth/userIdAvailability` | 200 | 17:38:03 |
-| 회원가입 | POST `/auth/signup` | 201 | 17:38:20 |
-| 로그인 | POST `/auth/login` | 200 | 17:38:31 |
-| 회원 정보 조회 | GET `/auth/me` | 200 | 17:38:32 |
-| 내 작품 조회 | GET `/books/mine` | 200 | 17:38:45 |
-| CORS preflight | OPTIONS `/auth/signup`, `/auth/login`, `/books` 등 | 200 | 17:38 이후 |
-
-Spring Boot 실행 로그에서 PostgreSQL JDBC 연결과 HikariPool 초기화 성공을 확인했다. HTTP 상태 코드로 요청 성공은 확인했으나 응답 본문, 기존 작품 수, 작품 등록/수정/삭제 및 이미지 영속성은 별도 기능 테스트가 필요하다.
+| 전체 작품 조회 | GET `/books` | 200 |
+| 아이디 중복 확인 | GET `/auth/userIdAvailability` | 200 |
+| 회원가입 | POST `/auth/signup` | 201 |
+| 로그인 | POST `/auth/login` | 200 |
+| 회원 정보 조회 | GET `/auth/me` | 200 (인증 필요) |
+| 내 작품 조회 | GET `/books/mine` | 200 (인증 및 해당 API 구현 필요) |
+| CORS 사전 요청 | OPTIONS `/books`, `/auth/signup` 등 | 200 또는 204 및 올바른 CORS 응답 헤더 |
 
 ### 배포 후 체크리스트
 
-- [ ] Vercel 최신 배포 READY 확인
-- [ ] Railway 백엔드 및 PostgreSQL SUCCESS 확인
-- [ ] Vercel API 주소에 `https://` 포함 확인
-- [ ] Railway CORS 허용 목록에 현재 Vercel 도메인 포함 확인
-- [ ] `GET /books` 및 응답 JSON 확인
-- [ ] 회원가입, 로그인, 로그아웃, 내 작품 조회 테스트
-- [ ] 작품 등록, 조회, 수정, 삭제 및 좋아요 테스트 (테스트 데이터 사용)
-- [ ] 이미지 업로드/조회 및 서버 재시작 후 데이터 유지 확인
-- [ ] 새로고침 및 SPA 직접 경로 접근 확인
+- [ ] Railway PostgreSQL 및 백엔드 배포 SUCCESS 확인
+- [ ] Spring Boot 로그에서 DB 연결 및 서버 기동 확인
+- [ ] Vercel 배포 READY 및 서비스 접속 확인
+- [ ] 프론트엔드 API 주소와 Railway CORS 허용 Origin 확인
+- [ ] 작품 목록 API 상태 코드 및 응답 JSON 확인
+- [ ] 회원가입, 로그인, 로그아웃 및 내 작품 조회 확인
+- [ ] 테스트 작품 등록·조회·수정·삭제 및 좋아요 확인 (구현된 기능 기준)
+- [ ] 표지 이미지 저장 및 조회 확인
+- [ ] 백엔드 재시작 또는 재배포 후 DB 데이터와 이미지 유지 확인
+- [ ] SPA 직접 경로 접근 및 새로고침 확인
 
-### 문제 발생 시 확인 위치
+## 7. 주요 배포 오류 및 해결 방법
 
-Chrome DevTools → F12 → Network → Fetch/XHR → 실패한 요청 → Request URL / Status / Response. 토큰이나 개인정보는 공유하지 않는다.
+Chrome DevTools → F12 → **Network → Fetch/XHR**에서 Request URL, Status, Response를 확인한다. 서버 오류는 Railway **Deploy Logs**, 빌드 오류는 Railway 또는 Vercel의 Build Logs를 확인한다. 토큰이나 개인정보는 공유하지 않는다.
 
-| 상태 | 점검 항목 |
+| 증상 | 점검 및 해결 |
 | --- | --- |
-| 200인데 데이터 없음 | 응답 본문, DB 데이터, 화면 필터/렌더링 로직 |
-| 401 | 로그인 여부, Authorization Bearer 토큰 |
-| 403 | CORS 허용 Origin 또는 접근 권한 |
-| 404 | API 기본 주소 및 요청 경로 |
-| 500 | Railway Deploy Logs, DB/백엔드 예외 |
-| 502 | Railway 서버 상태 및 대상 포트 |
-| Failed to fetch / CORS error | HTTPS, Origin, preflight 및 네트워크 |
+| Java `Usage` 출력 후 종료 | Root Directory `/backend`, Start Command, `build/libs/` 실행 JAR 확인 |
+| DB 연결 실패 또는 스키마 검증 오류 | `postgres` 프로필, JDBC 참조 변수, DB 상태 및 스키마 존재 여부 확인 |
+| Failed to fetch / CORS error | `VITE_API_URL`의 HTTPS 및 Railway CORS 허용 Origin 확인, 변경 후 재배포 |
+| 401 Unauthorized | 로그인 상태와 Authorization 헤더 확인 |
+| 403 Forbidden | CORS Origin 또는 API 접근 권한 확인 |
+| 404 Not Found | API 요청 경로 확인 (`/books` 등). SPA 새로고침 문제는 `frontend/vercel.json` 확인 |
+| 500 Internal Server Error | 백엔드 실행 로그, DB 및 애플리케이션 예외 확인 |
+| 502 Bad Gateway | 백엔드 기동 상태, 공개 도메인의 Target Port와 서버 포트 확인 |
+| 200이지만 작품 목록이 비어 있음 | 응답이 `[]`인지 확인. 신규 DB에 데이터가 없다면 테스트 작품 등록 또는 별도 마이그레이션 진행 |
 
-## 8. 데이터 유지 및 운영 주의사항
+## 8. 재배포 및 데이터 관리
 
-현재 `postgres-volume`과 `backend-data` Volume이 각각 연결되어 있다. 일반적인 재배포, Spring Boot 재시작, Vercel 재배포, 개발자 PC 종료는 DB 데이터를 초기화하지 않는다.
+- GitHub에 연결된 브랜치로 Push하면 자동 배포가 활성화된 서비스에서 새 배포가 시작된다. 각 플랫폼의 배포 상태를 확인한다.
+- 환경변수나 빌드 설정만 변경한 경우 해당 플랫폼에서 새 배포를 적용한다. 일반적인 재배포를 위해 프로젝트를 삭제하거나 DB를 새로 만들 필요는 없다.
+- `postgres-volume`과 `backend-data`가 유지되는 한 일반적인 서버 재시작 및 재배포만으로 저장 데이터가 초기화되지 않는다.
+- DB 서비스, Volume, 프로젝트 삭제 또는 `ddl-auto: create`, `create-drop` 적용은 데이터 손실을 유발할 수 있다.
+- 운영 DB에는 백업 및 Flyway/Liquibase 등의 명시적인 스키마 마이그레이션을 권장한다. `update`가 모든 스키마 변경에서 데이터 보존을 보장하지는 않는다.
+- 정식 운영 전에는 `main` 운영 환경과 `dev` 테스트 환경의 DB, API 주소, CORS를 분리하는 것을 권장한다.
+- Railway의 서버, DB, Volume 운영에는 플랜 및 사용량에 따른 비용이 발생할 수 있다.
 
-다만 다음 작업은 데이터 손실 위험이 있다.
+## 9. 참고 문서
 
-- PostgreSQL 서비스/Volume 또는 Railway 프로젝트 삭제
-- `SPRING_JPA_HIBERNATE_DDL_AUTO=create` 또는 `create-drop` 적용
-- 잘못된 데이터 마이그레이션, 수동 SQL 삭제, 다른 DB로 연결 변경
-
-빈 파일럿 DB에서 스키마를 처음 생성한 뒤에는 3.3절의 절차에 따라 `validate`로 복귀한다. 운영 전에는 백업 및 Flyway/Liquibase 등 명시적 마이그레이션 도입을 검토한다. `update` 역시 모든 스키마 변경에서 데이터 보존을 보장하지 않는다.
-
-### 브랜치 운영
-
-현재는 `dev`가 Vercel Production 및 Railway production에 연결된 파일럿 구성이다. 정식 운영 전에는 `main` 운영 환경과 `dev` 테스트 환경을 분리하고 각 환경의 DB, API 주소 및 CORS를 별도로 관리하는 것을 권장한다. 현재 프로젝트의 브랜치나 배포 설정은 이 문서 작성 과정에서 변경하지 않았다.
-
-## 9. 참고 링크
-
-프로젝트 및 설정 링크의 예시 값은 팀 계정의 실제 경로로 바꿔 사용한다.
-
-- [Vercel 프로젝트](https://vercel.com/example-team/example-frontend)
-- [Vercel 환경변수](https://vercel.com/example-team/example-frontend/settings/environment-variables)
-- [Railway 프로젝트](https://railway.com/project/00000000-0000-0000-0000-000000000000)
-- [GitHub 저장소](https://github.com/J4BEZ/author-walk)
 - [Railway 배포 가이드](https://docs.railway.com/guides)
 - [Vercel 환경변수 문서](https://vercel.com/docs/environment-variables)
