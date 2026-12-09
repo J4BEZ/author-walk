@@ -1,14 +1,12 @@
 package com.aivle.bookapp.Book;
 
 import com.aivle.bookapp.client.OpenAIClient;
+import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookAnalysisRequest;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
 import com.aivle.bookapp.dto.CoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationResponse;
-import com.aivle.bookapp.exception.AuthenticationRequiredException;
-import com.aivle.bookapp.exception.ExternalApiErrorException;
-import com.aivle.bookapp.exception.ExternalApiTimeoutException;
-import com.aivle.bookapp.exception.InvalidCoverImageException;
+import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.service.BookAiService;
 import com.aivle.bookapp.service.UserService;
 import com.aivle.bookapp.utils.image.CoverUtil;
@@ -260,6 +258,12 @@ class BookAiServiceTest {
     // ============================
 
     private void mockCoverRequest() {
+        User admin = mock(User.class);
+
+        when(admin.getRole()).thenReturn(User.Role.ADMIN);
+        when(userService.findAuthenticatedUser(USER_ID))
+                .thenReturn(admin);
+
         when(coverRequest.getTitle()).thenReturn(TITLE);
         when(coverRequest.getAuthor()).thenReturn(AUTHOR);
         when(coverRequest.getGenre()).thenReturn(GENRE);
@@ -423,5 +427,21 @@ class BookAiServiceTest {
                         USER_ID, coverRequest));
 
         verifyNoInteractions(coverUtil);
+    }
+
+    @Test
+    @DisplayName("일반 회원의 AI 표지 생성 요청 거부")
+    void coverAccessDeniedTest() {
+        User user = mock(User.class);
+
+        when(user.getRole()).thenReturn(User.Role.USER);
+        when(userService.findAuthenticatedUser(USER_ID))
+                .thenReturn(user);
+
+        assertThrows(AiFeatureAccessDeniedException.class,
+                () -> bookAiService.generateCover(
+                        USER_ID, coverRequest));
+
+        verifyNoInteractions(openAIClient, coverUtil);
     }
 }

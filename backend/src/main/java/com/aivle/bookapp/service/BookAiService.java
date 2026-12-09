@@ -1,10 +1,12 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.client.OpenAIClient;
+import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookAnalysisRequest;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
 import com.aivle.bookapp.dto.CoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationResponse;
+import com.aivle.bookapp.exception.AiFeatureAccessDeniedException;
 import com.aivle.bookapp.exception.ExternalApiErrorException;
 import com.aivle.bookapp.exception.InvalidCoverImageException;
 import com.aivle.bookapp.utils.image.CoverUtil;
@@ -38,10 +40,15 @@ public class BookAiService {
     public CoverGenerationResponse generateCover(
             String userId, CoverGenerationRequest request) {
 
-        userService.findAuthenticatedUser(userId);
+        User user = userService.findAuthenticatedUser(userId);
 
-        // TODO: AI 표지 생성 권한 확인
-        // TODO: AI 표지 생성 한도 확인
+        // 구독 정책 확정 전까지 관리자만 AI 표지 생성 허용
+        if (user.getRole() != User.Role.ADMIN) {
+            throw new AiFeatureAccessDeniedException(
+                    "AI 표지 생성 권한이 없습니다.");
+        }
+
+        // TODO: 구독 기반 AI 표지 생성 권한 및 한도 확인
 
         String coverDataUrl = openAIClient.generateCover(
                 request.getTitle(),
