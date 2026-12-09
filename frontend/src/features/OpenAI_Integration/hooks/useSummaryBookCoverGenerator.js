@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { generateBookCover } from '../../books/api/booksApi.js';
+import { summarizeBook } from '../api/openaiBookAnalysisApi.js';
 
 /**
  * @param {{ title: string, author: string, content?: string, genre?: string, summary?: string, token: string | null,
@@ -41,7 +42,16 @@ export function useSummaryBookCoverGenerator({ title, author, content, genre, su
     setError(null);
     setMessage(null);
     try {
-      const image = await generateBookCover({ title, author, content, genre, summary }, token);
+      // 본문 기반 표지는 BOOK-07에서 장르와 요약을 받은 뒤 BOOK-08로 생성합니다.
+      const coverInput = content === undefined
+        ? { genre, summary }
+        : await summarizeBook({ title, content }, token);
+      if (!mountedRef.current) return;
+
+      const image = await generateBookCover(
+        { title, author, genre: coverInput.genre, summary: coverInput.summary },
+        token,
+      );
       if (mountedRef.current) setCover(image);
     } catch (error) {
       if (error?.cause?.status === 401) onSessionExpired(token);
