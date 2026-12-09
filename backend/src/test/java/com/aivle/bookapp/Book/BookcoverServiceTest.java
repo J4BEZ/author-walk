@@ -3,6 +3,7 @@ package com.aivle.bookapp.Book;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.InvalidCoverImageException;
 import com.aivle.bookapp.service.BookService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -394,13 +395,13 @@ class BookCoverServiceTest {
 
         assertThatThrownBy(() ->
                 bookService.create(book, "admin"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidCoverImageException.class);
 
         book.setCoverImageUrl("data:image/png;base64,abcde");
 
         assertThatThrownBy(() ->
                 bookService.create(book, "admin"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidCoverImageException.class);
 
         System.out.println("[PASS] 잘못된 표지 등록 차단 성공");
     }
@@ -420,7 +421,7 @@ class BookCoverServiceTest {
             assertThatThrownBy(() ->
                     bookService.updateResponse(
                             saved.getId(), request, "admin"))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidCoverImageException.class);
 
             var found = bookService.findByIdResponse(
                     saved.getId(), "admin");
