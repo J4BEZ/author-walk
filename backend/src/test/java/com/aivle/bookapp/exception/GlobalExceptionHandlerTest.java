@@ -55,6 +55,11 @@ class GlobalExceptionHandlerTest {
             throw new InvalidCoverImageException("지원하지 않는 표지 이미지 형식입니다.");
         }
 
+        @GetMapping("/prompt-too-long")
+        void promptTooLong() {
+            throw new PromptLengthExceededException("이미지 생성 프롬프트는 32,000자를 초과할 수 없습니다.");
+        }
+
         // 원본 메시지에 비밀 값이 섞여 있어도 응답에 나가지 않는지 확인용
         @GetMapping("/external-error")
         void externalError() {
@@ -105,6 +110,14 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("지원하지 않는 표지 이미지 형식입니다."))
                 .andExpect(jsonPath("$.errors").doesNotExist());
+    }
+
+    @Test
+    void 표지_프롬프트가_너무_길면_400과_고정_문장만_반환한다() throws Exception {
+        mockMvc.perform(get("/prompt-too-long"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("본문이 너무 길어 표지를 생성할 수 없습니다."))
+                .andExpect(content().string(not(containsString("프롬프트"))));   // 내부 용어 숨김
     }
 
     // 401

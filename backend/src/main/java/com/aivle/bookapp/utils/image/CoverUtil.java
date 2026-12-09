@@ -1,5 +1,6 @@
 package com.aivle.bookapp.utils.image;
 
+import com.aivle.bookapp.exception.InvalidCoverImageException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -48,21 +49,21 @@ public class CoverUtil {
     private byte[] decodeDataUrl(String dataUrl) {
 
         if (dataUrl == null || dataUrl.isBlank()) {
-            throw new IllegalArgumentException("표지 이미지가 비어 있습니다.");
+            throw new InvalidCoverImageException("표지 이미지가 비어 있습니다.");
         }
 
         // 디코딩 전 Base64 최대 길이 검증
         long maxEncodedLength = 4L * ((MAX_IMAGE_BYTES + 2L) / 3);
 
         if (dataUrl.length() > maxEncodedLength + 23) {
-            throw new IllegalArgumentException("표지 이미지 용량은 7 MiB 이하여야 합니다.");
+            throw new InvalidCoverImageException("표지 이미지 용량은 7 MiB 이하여야 합니다.");
         }
 
         // Data URL 형식 검증
         Matcher matcher = DATA_URL_PATTERN.matcher(dataUrl);
 
         if (!matcher.matches()) {
-            throw new IllegalArgumentException("지원하지 않는 표지 이미지 형식입니다.");
+            throw new InvalidCoverImageException("지원하지 않는 표지 이미지 형식입니다.");
         }
 
         // Base64 디코딩
@@ -71,12 +72,12 @@ public class CoverUtil {
         try {
             imageBytes = Base64.getDecoder().decode(matcher.group(2));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("잘못된 Base64 이미지 데이터입니다.");
+            throw new InvalidCoverImageException("잘못된 Base64 이미지 데이터입니다.");
         }
 
         // 디코딩 후 실제 용량 검증
         if (imageBytes.length > MAX_IMAGE_BYTES) {
-            throw new IllegalArgumentException("표지 이미지 용량은 7 MiB 이하여야 합니다.");
+            throw new InvalidCoverImageException("표지 이미지 용량은 7 MiB 이하여야 합니다.");
         }
 
         return imageBytes;
@@ -88,13 +89,13 @@ public class CoverUtil {
                 new ByteArrayInputStream(imageBytes))) {
 
             if (input == null) {
-                throw new IllegalArgumentException("이미지를 읽을 수 없습니다.");
+                throw new InvalidCoverImageException("이미지를 읽을 수 없습니다.");
             }
 
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
 
             if (!readers.hasNext()) {
-                throw new IllegalArgumentException("유효하지 않은 이미지입니다.");
+                throw new InvalidCoverImageException("유효하지 않은 이미지입니다.");
             }
 
             ImageReader reader = readers.next();
@@ -108,13 +109,13 @@ public class CoverUtil {
                 if (!format.equalsIgnoreCase("png")
                         && !format.equalsIgnoreCase("jpeg")
                         && !format.equalsIgnoreCase("webp")) {
-                    throw new IllegalArgumentException(
+                    throw new InvalidCoverImageException(
                             "지원하지 않는 이미지 형식입니다.");
                 }
 
                 // Data URL에 선언된 형식과 실제 이미지 형식 비교
                 if (!format.equalsIgnoreCase(mimeType)) {
-                    throw new IllegalArgumentException(
+                    throw new InvalidCoverImageException(
                             "선언된 이미지 형식과 실제 이미지 형식이 일치하지 않습니다."
                     );
                 }
@@ -126,7 +127,7 @@ public class CoverUtil {
                 // 최대 픽셀 수 검증
                 if (width <= 0 || height <= 0
                         || (long) width * height > MAX_PIXELS) {
-                    throw new IllegalArgumentException(
+                    throw new InvalidCoverImageException(
                             "허용된 이미지 픽셀 수를 초과했습니다.");
                 }
 
@@ -138,7 +139,7 @@ public class CoverUtil {
             }
 
         } catch (IOException e) {
-            throw new IllegalArgumentException(
+            throw new InvalidCoverImageException(
                     "이미지를 읽을 수 없습니다.", e);
         }
     }
@@ -328,5 +329,16 @@ public class CoverUtil {
                     "표지 이미지 삭제에 실패했습니다.", e
             );
         }
+    }
+
+    public void validateCover(String dataUrl) {
+        byte[] imageBytes = decodeDataUrl(dataUrl);
+
+        String mimeType = dataUrl.substring(
+                "data:image/".length(),
+                dataUrl.indexOf(';')
+        );
+
+        readImage(imageBytes, mimeType);
     }
 }
