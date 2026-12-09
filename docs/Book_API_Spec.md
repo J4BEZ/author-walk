@@ -4,7 +4,7 @@
 |---|---|
 | 버전 | v0.5 |
 | 갱신일 | 2026-12-08 |
-| 기준 | `dev-backend` 커밋 `67e32f9` · BOOK-07·08은 구현 예정 |
+| 기준 | `dev` (PR #73 병합 후) · BOOK-07·08 구현 완료 |
 | 목적 | 기존 React의 API 계약을 최대한 유지하면서 Spring Boot로 전환 |
 | 기본 URL | 현재 json-server `http://localhost:3000` · Spring Boot 연동 대상 `http://localhost:8080` |
 | 데이터 형식 | JSON, camelCase, UTF-8 |
@@ -21,8 +21,8 @@
 | BOOK-04 | PATCH | `/books/{id}` | 작품 부분 수정 및 AI 표지 저장 | 소유자 또는 admin | 200, BookResponse | `updateBook()`, `saveCover()` |
 | BOOK-05 | DELETE | `/books/{id}` | 작품 삭제 | 소유자 또는 admin | 204 No Content | `deleteBook(id, token)` |
 | BOOK-06 | GET | `/books/mine` | 내 작품 전체 조회 | 로그인 | 200, BookResponse[] | `getMyBooks(token)` |
-| BOOK-07 | POST | `/books/summary` | 작품 내용 요약 및 분석 | 로그인 | 200, BookAnalysisResponse | 구현 예정 |
-| BOOK-08 | POST | `/books/cover/generate` | 요약 기반 AI 표지 이미지 생성 | 로그인 + AI 표지 생성 권한 | 200, CoverGenerationResponse | 구현 예정 |
+| BOOK-07 | POST | `/books/summary` | 작품 내용 요약 및 분석 | 로그인 | 200, BookAnalysisResponse | `summarizeBook({ title, content }, token)` |
+| BOOK-08 | POST | `/books/cover/generate` | 요약 기반 AI 표지 이미지 생성 | 로그인 + 관리자 (정책 확정 전) | 200, CoverGenerationResponse | `generateBookCover(input, token)` |
 
 - `{id}`는 작품의 숫자 PK이며 Java에서는 `Long`으로 처리한다.
 - POST/PATCH는 `Content-Type: application/json`, 보호된 API는 `Authorization: Bearer <token>`를 사용한다.
@@ -182,9 +182,9 @@ Authorization: Bearer <token>
 
 ### BOOK-07 — POST /books/summary
 
-- 구현 예정. 작품 등록·수정 화면에서 편집 중인 원고를 백엔드에 보내 요약한다. 작품 ID 없이 호출할 수 있다.
+- 작품 등록·수정 화면에서 편집 중인 원고를 백엔드에 보내 요약한다. 작품 ID 없이 호출할 수 있다.
 - 헤더는 `Authorization: Bearer <token>`과 `Content-Type: application/json`을 사용한다. Bearer 토큰은 서버 세션으로 검증한다.
-- 요청 본문은 `title`(작품 제목)과 `content`(작품 본문)를 문자열로 받는다. 두 필드 모두 필수이며 공백만 입력하면 `400`을 반환한다. 본문 길이 상한은 구현 시 확정한다.
+- 요청 본문은 `title`(작품 제목)과 `content`(작품 본문)를 문자열로 받는다. 두 필드 모두 필수이며 공백만 입력하면 `400`을 반환한다. 본문은 100,000자 이하이며 초과하면 `400`을 반환한다.
 - 서버는 `OPENAI_API_KEY`로 외부 AI를 호출한다. 성공 시 `200 OK`와 아래 필드를 반환한다. 응답은 기존 작품 분석 화면에서 사용하는 형식에 맞춘다.
 
 | 응답 필드 | 타입 | 의미 |
@@ -196,8 +196,8 @@ Authorization: Bearer <token>
 
 ### BOOK-08 — POST /books/cover/generate
 
-- 구현 예정. 작품 등록·수정 화면에서 BOOK-07의 요약 또는 사용자가 편집한 요약으로 표지 이미지 한 장을 생성한다. 작품 ID 없이 호출할 수 있다.
-- BOOK-07과 동일한 헤더를 사용한다. 서버는 로그인 회원을 식별하고 AI 표지 생성 권한 및 적용 중인 생성 한도를 확인한 뒤 `OPENAI_API_KEY`로 외부 AI를 호출한다. 구독과 생성량 차감 기준은 [구독 기반 AI 표지 생성 기획안](docs_planning/businessTOBE.md)에서 확정한다.
+- 작품 등록·수정 화면에서 BOOK-07의 요약 또는 사용자가 편집한 요약으로 표지 이미지 한 장을 생성한다. 작품 ID 없이 호출할 수 있다. 본문 기반 표지는 프론트가 BOOK-07로 장르·요약을 받은 뒤 이 API를 호출한다.
+- BOOK-07과 동일한 헤더를 사용한다. 서버는 로그인 회원을 식별하고 생성 권한을 확인한 뒤 `OPENAI_API_KEY`로 외부 AI를 호출한다. 구독 정책 확정 전까지는 관리자만 생성할 수 있으며, 그 외 회원은 `403`을 받는다. 생성 한도(`429`)는 미구현이며, 구독과 생성량 차감 기준은 [구독 기반 AI 표지 생성 기획안](docs_planning/businessTOBE.md)에서 확정한다.
 - 요청 본문의 `title`, `author`, `genre`, `summary`는 필수 문자열이다. `title`과 `author`는 BOOK-03의 규칙을 따르며, `genre`와 `summary`는 BOOK-07의 길이 상한을 적용한다. 선택 필드 `quality`는 `low`, `medium`, `high`, `auto` 중 하나이며 기본값은 `medium`이다.
 - 성공 `200 OK`는 `{"coverImageDataUrl":"data:image/png;base64,<base64>"}` 형식으로 미리보기 이미지를 반환한다. 서버는 BOOK-04의 업로드 제한을 충족하는 이미지를 반환한다.
 - 생성 결과는 작품에 자동 저장되지 않는다. 사용자가 표지를 선택하면 프론트는 `coverImageDataUrl` 값을 `coverImageUrl`로 보내 신규 작품은 BOOK-03, 기존 작품은 BOOK-04로 저장한다.
