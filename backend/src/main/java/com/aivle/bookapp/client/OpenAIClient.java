@@ -214,24 +214,4 @@ public class OpenAIClient {
             );
         }
     }
-
-    // 기존 BookController의 예외 핸들러에서 참조하는 타입입니다.
-    public enum Failure {
-        CONFIGURATION,
-        TIMEOUT,
-        UPSTREAM
-    }
-
-    public static class GenerationException extends RuntimeException {
-        private final Failure failure;
-
-        private GenerationException(Failure failure, String message) {
-            super(message);
-            this.failure = failure;
-        }
-
-        public Failure getFailure() {
-            return failure;
-        }
-    }
 }
