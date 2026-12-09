@@ -9,6 +9,8 @@ import { createRequest, request as apiRequest } from '#src/api/client.js';
 import { isImageDataUrl } from '#src/utils/validation/image.js';
 import { queryBooks, toBookQuery } from '../utils/bookQuery.js';
 
+// 서버의 이미지 생성 대기 시간과 응답 본문 전송 시간을 포함합니다.
+const COVER_GENERATION_TIMEOUT_MS = 150_000;
 
 // 조회 요청에서 기존 오류 형식을 유지합니다.
 const request = createRequest({
@@ -112,6 +114,34 @@ export async function updateBook(id, changes, token) {
     expectedStatus: 200,
     body: changes,
   });
+}
+
+/**
+ * 작품 정보로 표지 미리보기를 생성합니다.
+ * @param {{ title: string, author: string, content?: string, genre?: string, summary?: string }} input
+ * @param {string} token 로그인 토큰
+ * @returns {Promise<string>}
+ */
+export async function generateBookCover({ title, author, content, genre = '', summary = '' }, token) {
+  const coverInput = content === undefined
+    ? { genre: genre.trim(), summary: summary.trim() }
+    : { content: content.trim() };
+  const result = await apiRequest('/books/cover/generate', {
+    method: 'POST',
+    token,
+    expectedStatus: 200,
+    timeoutMs: COVER_GENERATION_TIMEOUT_MS,
+    body: {
+      title: title.trim(),
+      author: author.trim(),
+      ...coverInput,
+    },
+  });
+
+  if (!isImageDataUrl(result?.coverImageDataUrl)) {
+    throw new Error('서버에서 올바른 표지 이미지를 받지 못했어요.');
+  }
+  return result.coverImageDataUrl;
 }
 
 /**
