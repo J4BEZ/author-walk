@@ -40,7 +40,13 @@ export function useLoginForm({ onSuccess } = {}) {
       onSuccess?.();
     } catch (err) {
       // 401 : 서버가 보낸 '아이디 또는 비밀번호가 맞지 않습니다.' (어느 칸이 틀렸는지는 일부러 알려 주지 않음)
-      setError(err instanceof Error ? err.message : '로그인에 실패했습니다.');
+      if (err instanceof TypeError) {
+        setError('로그인 서버에 연결하지 못했어요. 접속 주소와 서버 상태를 확인해 주세요.');
+      } else if (err instanceof Error && err.name === 'TimeoutError') {
+        setError('로그인 서버 응답이 지연됐어요. 잠시 후 다시 시도해 주세요.');
+      } else {
+        setError(err instanceof Error ? err.message : '로그인에 실패했습니다.');
+      }
     } finally {
       setSubmitting(false);
     }
