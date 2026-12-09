@@ -114,7 +114,7 @@ public class BookAiService {
 
         if (text == null || text.isBlank()) {
             throw new ExternalApiErrorException(
-                    fieldName + "이 비어 있습니다.");
+                    fieldName + " 값이 비어 있습니다.");
         }
 
         if (text.length() > maxLength) {
