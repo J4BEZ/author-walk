@@ -162,6 +162,23 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(e.getMessage()));
     }
 
+    /**
+     * 표지 생성 프롬프트가 OpenAI 제한 (32,000자) 을 넘는 요청을 400으로 반환합니다. (API 명세의 BOOK-08)
+     *
+     * @param e 본문을 담은 표지 생성 프롬프트가 길이 제한을 넘었을 때 발생한 예외
+     * @return 400 과 고정 메시지
+     */
+    @ExceptionHandler(PromptLengthExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handlePromptLengthExceeded(PromptLengthExceededException e){
+
+        // 응답에는 사용자용 고정 문장만, 예외 메시지는 서버 로그에 남깁니다. (입력 문제라 스택은 생략)
+        log.warn("표지 생성 프롬프트 길이 초과 : {}", e.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of("본문이 너무 길어 표지를 생성할 수 없습니다."));
+    }
+
     // ---- 401 ----
     /**
      * 인증 실패를 401로 반환합니다.
