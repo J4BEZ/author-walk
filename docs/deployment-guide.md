@@ -132,6 +132,7 @@ Railway → `example-railway-project` → `example-backend` → **Variables**에
 | `RAILPACK_JDK_VERSION` | `17` | Java 버전 지정 |
 | `COVERS_DIR` | `/data/covers` | 표지 이미지 저장 경로 |
 | `APP_CORS_ALLOWED_ORIGINS` | `https://example-frontend.vercel.app` | 프론트엔드 Origin 허용 |
+| `OPENAI_API_KEY` | `(선택) 서버 전용 OpenAI 키` | 없으면 시작 시 경고 로그만 남고 서버는 정상 기동 |
 
 - `${{Postgres.변수명}}`은 Railway 서비스 참조 변수이다. DB 서비스 이름이 다르면 실제 이름으로 변경한다. DB 접속 정보를 직접 복사하거나 문서에 기록하지 않는다.
 - Vercel 주소가 아직 발급되지 않았다면 CORS에 예시 주소를 임시로 설정하고 5절에서 실제 도메인으로 변경한다.
@@ -262,7 +263,7 @@ Railway 주소가 변경되면 Vercel의 `VITE_API_URL`을 수정한 뒤 **Redep
 | 회원가입 | POST `/auth/signup` | 201 |
 | 로그인 | POST `/auth/login` | 200 |
 | 회원 정보 조회 | GET `/auth/me` | 200 (인증 필요) |
-| 내 작품 조회 | GET `/books/mine` | 200 (인증 및 해당 API 구현 필요) |
+| 내 작품 조회 | GET `/books/mine` | 200 (인증 필요) |
 | CORS 사전 요청 | OPTIONS `/books`, `/auth/signup` 등 | 200 또는 204 및 올바른 CORS 응답 헤더 |
 
 ### 배포 후 체크리스트
