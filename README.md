@@ -1,6 +1,6 @@
 # 작가의 산책 (Author Walk)
 
-> 누구나 글을 쓰고, AI로 작품에 어울리는 표지를 만들고, 독자와 소통하는 창작 플랫폼
+> 집필의 진입장벽을 낮추고 콘텐츠 공급과 독자 참여를 확대하는 AI 창작 플랫폼
 
 `KT AIVLE School 9기` · `02반 04조` · `5차 미니프로젝트` · `도서관리시스템 및 AI 표지 이미지 생성`
 
@@ -149,6 +149,8 @@ npm run dev
 | Backend | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://example-db:5432/example_db` |
 | Backend | `SPRING_DATASOURCE_USERNAME` | `example_user` |
 | Backend | `SPRING_DATASOURCE_PASSWORD` | 실제 비밀번호는 환경변수로 별도 설정 |
+| Backend | `OPENAI_API_KEY` | (선택) 서버 전용 OpenAI 키. 없으면 시작 시 경고 로그만 남고 정상 기동 |
+| Backend | `EXTERNAL_API_CONNECT_TIMEOUT` / `EXTERNAL_API_READ_TIMEOUT` | `5s` / `25s` — 외부 API 연결·응답 시간 제한 |
 
 백엔드 `.env`는 실행 디렉터리 기준으로 읽습니다. `.env`, DB 비밀번호, 토큰, OpenAI API Key는 Git에 커밋하지 않습니다. AI 기능의 키는 수정 화면에서 사용자 본인이 입력하며 `VITE_` 환경변수에 비밀 키를 넣지 않습니다.
 
@@ -819,7 +821,7 @@ backend/
 ├── src/main/
 │   ├── java/com/aivle/bookapp/
 │   │   ├── BookappApplication.java
-│   │   ├── config/           # WebConfig, PasswordConfig
+│   │   ├── config/           # WebConfig, PasswordConfig, RestClientConfig, OpenAiKeyCheck
 │   │   ├── auth/             # 인증 인터셉터, 세션, ArgumentResolver
 │   │   ├── domain/           # JPA Entity
 │   │   ├── dto/              # 요청 및 응답
@@ -827,7 +829,7 @@ backend/
 │   │   ├── service/          # 비즈니스 로직 및 트랜잭션
 │   │   ├── controller/       # REST Controller
 │   │   ├── exception/        # 사용자 정의 예외 및 전역 처리
-│   │   ├── util/             # CoverUtil
+│   │   ├── utils/image/      # CoverUtil
 │   │   └── utils/validation/ # 사용자 정의 검증
 │   └── resources/
 │       ├── application.yaml
