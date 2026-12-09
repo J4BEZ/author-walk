@@ -7,7 +7,7 @@ import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.repository.BookLikeRepository;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.UserRepository;
-import com.aivle.bookapp.util.CoverUtil;
+import com.aivle.bookapp.utils.image.CoverUtil;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

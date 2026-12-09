@@ -1,4 +1,4 @@
-package com.aivle.bookapp.util;
+package com.aivle.bookapp.utils.image;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;

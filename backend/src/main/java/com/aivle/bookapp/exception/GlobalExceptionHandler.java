@@ -25,7 +25,7 @@ import java.util.Map;
  * <p>
  * 메서드 순서는 동작과 무관합니다. Spring 은 던져진 예외와 타입이 가장 가까운 핸들러를 고르므로,
  * {@code Exception} 핸들러는 다른 핸들러가 받지 못한 예외만 받습니다.
- * 읽기 쉽도록 상태 코드 순 (400 -> 401 -> 403 -> 404 -> 409 -> 500) 으로 두었습니다.
+ * 읽기 쉽도록 상태 코드 순 (400 -> 401 -> 403 -> 404 -> 409 -> 429 -> 502 -> 504 -> 그 외) 으로 두었습니다.
  */
 @Slf4j
 @RestControllerAdvice
@@ -149,6 +149,18 @@ public class GlobalExceptionHandler {
     }
 
 
+    /**
+     * 표지 이미지 검증에 실패한 요청을 400으로 반환합니다. (API 명세의 BOOK-03, BOOK-04)
+     *
+     * @param e 표지 이미지가 비었거나 형식, 용량, 픽셀 수가 허용 범위를 벗어났을 때 발생한 예외
+     * @return 400 과 예외 메시지
+     */
+    @ExceptionHandler(InvalidCoverImageException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidCoverImage(InvalidCoverImageException e){
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
 
     // ---- 401 ----
     /**
@@ -175,15 +187,19 @@ public class GlobalExceptionHandler {
     }
 
 
-    // ---- 403 ----
     /**
-     * 로그인은 했지만 권한이 없는 요청 (작품 소유자 또는 관리자가 아님) 을 403으로 반환합니다.
+     * 로그인은 했지만 권한이 없는 요청을 403으로 반환합니다.
+     * <ul>
+     *     <li>{@link BookAccessDeniedException} : 작품 소유자 또는 관리자가 아님</li>
+     *     <li>{@link AiFeatureAccessDeniedException} : AI 기능 사용 권한이 없음</li>
+     * </ul>
      *
-     * @param e 권한이 없는 작품을 수정, 삭제하려 할 때 발생한 예외
-     * @return 403 과 고정 메시지 ("권한이 없습니다.")
+     * @param e 권한이 없는 요청에서 발생한 예외
+     * @return 403 과 예외 메시지
      */
     @ExceptionHandler({
-            BookAccessDeniedException.class
+            BookAccessDeniedException.class,
+            AiFeatureAccessDeniedException.class
     })
     public ResponseEntity<ApiErrorResponse> handleForbidden(RuntimeException e){
         return ResponseEntity
@@ -198,7 +214,7 @@ public class GlobalExceptionHandler {
      * BookNotFoundException 혹은 UserNotFoundException 을 404로 반환합니다.
      *
      * @param e 작품 또는 회원을 찾지 못했을 때 발생한 예외
-     * @return 404 와 빈 응답 ({@code {}})
+     * @return 404 와 예외 메시지 (예 : "작품을 찾을 수 없습니다. id: 1")
      */
     @ExceptionHandler({
             BookNotFoundException.class,
@@ -208,11 +224,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ApiErrorResponse.empty());
-
-        // 404에 메시지를 추가할 경우, 아래와 같이 교체할 수 있습니다.
-        //      .body(ApiErrorResponse.of(e.getMessage()));
-
+                .body(ApiErrorResponse.of(e.getMessage()));
     }
 
     // ---- 409 ----
@@ -249,8 +261,63 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("요청이 현재 데이터와 충돌합니다."));
     }
 
-    // ---- 그 밖 (500 등) ----
 
+    // ---- 429 ----
+    /**
+     * 사용한도 초과(구독제 제공 사용량 초과 등)시 429로 반환합니다.
+     * (자세한 단위는 구현 예정)
+     *
+     * @param e 사용한도 초과 예외
+     * @return 429 와 예외 메시지
+     */
+    @ExceptionHandler(UsageLimitExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleUsageLimitExceeded(UsageLimitExceededException e){
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ApiErrorResponse.of(e.getMessage()));
+    }
+
+
+
+    // ---- 502 ----
+    /**
+     * 외부 API 호출 시 오류가 발생했을 때 502로 반환합니다.
+     *
+     * @param e 외부 API 호출 시 오류가 발생했을 때 발생한 예외
+     * @return 502 와 고정 메시지
+     */
+    @ExceptionHandler(ExternalApiErrorException.class)
+    public ResponseEntity<ApiErrorResponse> handleExternalApiError(ExternalApiErrorException e){
+
+        // 응답에는 고정 문장만, 원인은 서버 로그에 남깁니다.
+        log.warn("외부 API 호출 실패", e);
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(ApiErrorResponse.of("외부 API 호출 중 오류가 발생했습니다."));
+    }
+
+    // ---- 504 ----
+    /**
+     * 외부 API 호출 시 응답이 지연되어 타임아웃이 발생했을 때 504로 반환합니다.
+     *
+     * @param e 외부 API 호출 시 응답이 지연되어 타임아웃이 발생했을 때 발생한 예외
+     * @return 504 와 고정 메시지
+     */
+    @ExceptionHandler(ExternalApiTimeoutException.class)
+    public ResponseEntity<ApiErrorResponse> handleExternalApiTimeout(ExternalApiTimeoutException e){
+
+        // 응답에는 고정 문장만, 원인은 서버 로그에 남깁니다.
+        log.warn("외부 API 응답 시간 초과", e);
+
+        return ResponseEntity
+                .status(HttpStatus.GATEWAY_TIMEOUT)
+                .body(ApiErrorResponse.of("외부 API 호출이 지연되어 응답이 없습니다."));
+    }
+
+
+    // ---- 그 외 ----
     /**
      * 위 핸들러가 받지 못한 나머지 예외를 처리합니다.
      * <p>
@@ -274,7 +341,7 @@ public class GlobalExceptionHandler {
                     .status(status)
                     .headers(errorResponse.getHeaders())    // 405의 경우 Allow 헤더 등
                     .body(status.value() == 404
-                        ? ApiErrorResponse.empty()          // API 명세: 404는 빈 응답 {}
+                        ? ApiErrorResponse.of("요청 경로를 찾을 수 없습니다.")    // 등록되지 않은 경로 기본 문구
                         : ApiErrorResponse.of("요청을 처리할 수 없습니다.")
                     );
         }

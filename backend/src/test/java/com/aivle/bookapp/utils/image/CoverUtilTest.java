@@ -1,6 +1,5 @@
 package com.aivle.bookapp.utils.image;
 
-import com.aivle.bookapp.util.CoverUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

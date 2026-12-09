@@ -23,7 +23,7 @@ import java.util.Map;
  * {@code errors} 가 null 이면 {@code @JsonInclude(NON_NULL)} 로 응답에서 빠집니다.
  * <ul>
  *     <li>401 : {@code {"message": "로그인이 필요합니다."}}</li>
- *     <li>404 : {@code {}}</li>
+ *     <li>404 : {@code {"message": "작품을 찾을 수 없습니다. id: 1"}}</li>
  *     <li>400 입력 검증 : {@code {"message": "입력값을 확인해 주세요.", "errors": {"title": "작품 제목을 입력해주세요"}}}</li>
  * </ul>
  *
@@ -34,14 +34,7 @@ import java.util.Map;
 public record ApiErrorResponse(String message, Map<String, String> errors){
 
     /**
-     * 모든 필드가 빠진 빈 응답 {@code {}}을 반환합니다. (404)
-     *
-     * @return {@code {}} 빈 응답
-     */
-    public static ApiErrorResponse empty(){return new ApiErrorResponse(null, null);}
-
-    /**
-     * 필드별 에러 없이 메시지만 담습니다. (401, 403, 500 등)
+     * 필드별 에러 없이 메시지만 담습니다. (401, 403, 404, 500 등)
      *
      * @param message 에러 설명
      * @return {@code errors} 가 빠진 응답
