@@ -1,40 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
-import { generateSummaryBookCover } from '../api/openaiSummaryImageApi.js';
+import { generateBookCover } from '../../books/api/booksApi.js';
 
 /**
- * @param {{ title: string, author: string, genre: string, summary: string, userApiKey: string,
+ * @param {{ title: string, author: string, content?: string, genre?: string, summary?: string, token: string | null,
+ * onSessionExpired: (token: string) => boolean,
  * onSave?: (dataUrl: string) => Promise<void> }} options
  */
-export function useSummaryBookCoverGenerator({ title, author, genre, summary, userApiKey, onSave }) {
-  const [selectedQuality, setSelectedQuality] = useState('medium');
+export function useSummaryBookCoverGenerator({ title, author, content, genre, summary, token, onSessionExpired, onSave }) {
   const [cover, setCover] = useState('');
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-  const [message, setMessage] = useState(null);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const [message, setMessage] = useState(/** @type {string | null} */ (null));
   const busyRef = useRef(false);
-  const controllerRef = useRef(null);
   const mountedRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; controllerRef.current?.abort(); };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
+  const getGenerateError = (error) => {
+    const status = error?.cause?.status;
+    if (status === 400) return error.message;
+    if (status === 401) return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    if (status === 403) return '표지를 생성할 권한이 없어요.';
+    if (status === 429) return '표지 생성 요청 한도에 도달했어요.';
+    if (status === 502) return '이미지 생성 서비스에 연결하지 못했어요. 다시 시도해 주세요.';
+    if (status === 504 || error?.name === 'TimeoutError') return '표지 생성 응답이 지연됐어요. 잠시 후 다시 시도해 주세요.';
+    if (error instanceof TypeError) return '서버에 연결하지 못했어요.';
+    return '표지를 생성하지 못했어요. 다시 시도해 주세요.';
+  };
+
   const generate = async () => {
-    if (busyRef.current) return;
+    if (!token || busyRef.current) return;
     busyRef.current = true;
-    const controller = new AbortController();
-    controllerRef.current = controller;
     setGenerating(true);
     setError(null);
     setMessage(null);
     try {
-      const image = await generateSummaryBookCover({ title, author, genre, summary, userApiKey, selectedQuality, signal: controller.signal });
-      if (!controller.signal.aborted) setCover(image);
-    } catch (e) {
-      if (!controller.signal.aborted) setError(e instanceof TypeError ? 'OpenAI에 연결하지 못했습니다. 네트워크를 확인해 주세요.'
-        : e instanceof Error ? e.message : '표지 생성에 실패했습니다.');
+      const image = await generateBookCover({ title, author, content, genre, summary }, token);
+      if (mountedRef.current) setCover(image);
+    } catch (error) {
+      if (error?.cause?.status === 401) onSessionExpired(token);
+      if (mountedRef.current) setError(getGenerateError(error));
     } finally {
       busyRef.current = false;
       if (mountedRef.current) setGenerating(false);
@@ -49,7 +60,7 @@ export function useSummaryBookCoverGenerator({ title, author, genre, summary, us
     setMessage(null);
     try {
       await onSave(cover);
-      if (mountedRef.current) setMessage('요약 기반 표지를 저장했습니다.');
+      if (mountedRef.current) setMessage('표지를 저장했습니다.');
     } catch (e) {
       if (mountedRef.current) setError(e instanceof Error ? e.message : '표지 저장에 실패했습니다.');
     } finally {
@@ -58,5 +69,5 @@ export function useSummaryBookCoverGenerator({ title, author, genre, summary, us
     }
   };
 
-  return { selectedQuality, setSelectedQuality, cover, generating, saving, error, message, generate, save };
+  return { cover, generating, saving, error, message, generate, save };
 }

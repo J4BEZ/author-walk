@@ -1,4 +1,6 @@
 // 작품 전문 한 번으로 예상 장르, 독자용 소개글, 표지용 요약을 받습니다.
+import { request } from '#src/api/client.js';
+
 export const OPENAI_BOOK_ANALYSIS_URL = 'https://api.openai.com/v1/responses';
 export const BOOK_ANALYSIS_MODEL = 'gpt-4.1-mini';
 
@@ -26,6 +28,22 @@ function validateAnalysis(result) {
 }
 
 /**
+ * @param {{ title: string, content: string }} book
+ * @param {string} token 로그인 토큰
+ * @returns {Promise<BookAnalysis>}
+ */
+export async function summarizeBook({ title, content }, token) {
+  const result = await request('/books/summary', {
+    method: 'POST',
+    token,
+    expectedStatus: 200,
+    body: { title: title.trim(), content },
+  });
+  return validateAnalysis(result);
+}
+
+/**
+ * @deprecated 브라우저에서 OpenAI를 직접 호출하던 작품 분석 방식입니다.
  * @param {{ book: { title: string, content: string }, userApiKey: string, signal?: AbortSignal }} options
  * @returns {Promise<BookAnalysis>}
  */

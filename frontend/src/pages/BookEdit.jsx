@@ -3,8 +3,11 @@ import {useNavigate, useParams} from "react-router-dom";
 
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
-import BookCoverGenerator from "../features/OpenAI_Integration/components/BookCoverGenerator.jsx";
+// @deprecated 본문을 OpenAI로 직접 전송하던 표지 생성기
+// import BookCoverGenerator from "../features/OpenAI_Integration/components/BookCoverGenerator.jsx";
 import BookAnalysis from "../features/OpenAI_Integration/components/BookAnalysis.jsx";
+import SummaryBookCoverGenerator from "../features/OpenAI_Integration/components/SummaryBookCoverGenerator.jsx";
+import {useBookAnalysis} from "../features/OpenAI_Integration/hooks/useBookAnalysis.js";
 import {useBookDetail} from "../features/books/hooks/useBooks.js";
 import CoverImage from "../features/books/components/CoverImage.jsx";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
@@ -212,6 +215,7 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
     author: form.author,
     content: form.content,
   };
+  const analysis = useBookAnalysis({book: aiBook, token, onSessionExpired: clearAuth});
 
   return (
     <>
@@ -282,17 +286,46 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
                 {coverNotice && <p role="status">{coverNotice}</p>}
               </section>
               <section className="book-create-ai-section">
-                <h2>AI 표지 생성</h2>
+                <h2>본문 기반 표지 생성</h2>
 
+                {/* @deprecated API 키를 입력해 OpenAI를 직접 호출하던 표지 생성기
                 <BookCoverGenerator book={aiBook} onSave={handleSaveCover} saveDisabled={saving !== null} />
+                */}
+                <SummaryBookCoverGenerator
+                  key={JSON.stringify([aiBook.title, aiBook.author, aiBook.content])}
+                  title={aiBook.title}
+                  author={aiBook.author}
+                  content={aiBook.content}
+                  token={token}
+                  onSessionExpired={clearAuth}
+                  saveDisabled={saving !== null}
+                  onSave={handleSaveCover}
+                />
               </section>
             </div>
 
-            <section className="book-create-ai-section">
-              <h2>AI 작품 분석</h2>
+            <div>
+              <section className="book-create-ai-section">
+                <h2>AI 작품 분석</h2>
 
-              <BookAnalysis book={aiBook} onSaveCover={handleSaveCover} coverSaveDisabled={saving !== null} />
-            </section>
+                <BookAnalysis book={aiBook} analysis={analysis} />
+              </section>
+              <section className="book-create-ai-section">
+                <h2>장르·요약 기반 표지 생성</h2>
+
+                <SummaryBookCoverGenerator
+                  key={JSON.stringify([aiBook.title, aiBook.author, analysis.genre, analysis.summary])}
+                  title={aiBook.title}
+                  author={aiBook.author}
+                  genre={analysis.genre}
+                  summary={analysis.summary}
+                  token={token}
+                  onSessionExpired={clearAuth}
+                  saveDisabled={saving !== null}
+                  onSave={handleSaveCover}
+                />
+              </section>
+            </div>
           </div>
         </div>
       </main>

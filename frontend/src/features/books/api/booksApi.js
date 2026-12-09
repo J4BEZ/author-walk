@@ -115,6 +115,33 @@ export async function updateBook(id, changes, token) {
 }
 
 /**
+ * 작품 정보로 표지 미리보기를 생성합니다.
+ * @param {{ title: string, author: string, content?: string, genre?: string, summary?: string }} input
+ * @param {string} token 로그인 토큰
+ * @returns {Promise<string>}
+ */
+export async function generateBookCover({ title, author, content, genre = '', summary = '' }, token) {
+  const coverInput = content === undefined
+    ? { genre: genre.trim(), summary: summary.trim() }
+    : { content: content.trim() };
+  const result = await apiRequest('/books/cover/generate', {
+    method: 'POST',
+    token,
+    expectedStatus: 200,
+    body: {
+      title: title.trim(),
+      author: author.trim(),
+      ...coverInput,
+    },
+  });
+
+  if (!isImageDataUrl(result?.coverImageDataUrl)) {
+    throw new Error('서버에서 올바른 표지 이미지를 받지 못했어요.');
+  }
+  return result.coverImageDataUrl;
+}
+
+/**
  * AI가 만든 표지를 저장하거나 null로 제거합니다.
  * @param {number} id
  * @param {string | null} coverImageUrl
