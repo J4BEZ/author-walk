@@ -177,6 +177,10 @@
   gap: 28px;
 }
 
+.book-edit-summary-cover {
+  margin-top: 20px;
+}
+
 .book-create-ai-section h2 {
   display: flex;
   align-items: center;

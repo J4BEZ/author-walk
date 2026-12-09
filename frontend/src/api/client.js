@@ -27,6 +27,7 @@ export function toApiUrl(path) {
  * @property {object} [body]  있으면 JSON 으로 바꿔 보냄
  * @property {string | null} [token]  있으면 Authorization: Bearer 헤더로 보냄
  * @property {number} [expectedStatus]  지정하면 이 상태 코드만 성공으로 처리
+ * @property {number} [timeoutMs]  요청과 응답 본문을 기다리는 시간 (밀리초)
  */
 
 /**
@@ -42,7 +43,7 @@ export function toApiUrl(path) {
  * @param {RequestOptions} [options]
  * @returns {Promise<any>}
  */
-export async function request(path, { method = 'GET', body, token, expectedStatus } = {}) {
+export async function request(path, { method = 'GET', body, token, expectedStatus, timeoutMs = TIMEOUT_MS } = {}) {
   /** @type {Record<string, string>} */
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
@@ -52,7 +53,7 @@ export async function request(path, { method = 'GET', body, token, expectedStatu
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   // 404, 500 같은 실패는 fetch 가 에러로 안 던지므로 직접 확인

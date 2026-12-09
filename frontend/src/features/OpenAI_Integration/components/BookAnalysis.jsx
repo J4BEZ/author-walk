@@ -1,27 +1,20 @@
-import { useBookAnalysis } from '../hooks/useBookAnalysis.js';
 import { BOOK_ANALYSIS_LIMITS } from '../api/openaiBookAnalysisApi.js';
-import SummaryBookCoverGenerator from './SummaryBookCoverGenerator.jsx';
 import '../../../styles/BookAnalysis.css';
 
-/** @param {{ book: { title: string, author: string, content: string }, onSaveCover?: (dataUrl: string) => Promise<void>, coverSaveDisabled?: boolean }} props */
-export default function BookAnalysis({ book, onSaveCover, coverSaveDisabled = false }) {
-  const { userApiKey, setUserApiKey, genre, setGenre, introduction, setIntroduction, summary, setSummary, warnings,
-    analyzing, error, message, analyze } = useBookAnalysis({ book });
+/**
+ * @param {{ book: { content: string },
+ * analysis: ReturnType<typeof import('../hooks/useBookAnalysis.js').useBookAnalysis> }} props
+ */
+export default function BookAnalysis({ book, analysis }) {
+  const { genre, setGenre, introduction, setIntroduction, summary, setSummary, warnings,
+    canAnalyze, analyzing, error, message, analyze } = analysis;
   const busy = analyzing;
 
   return (
     <section className="book-analysis" aria-busy={busy}>
-      <h3>AI 예상 장르·소개글·표지용 요약</h3>
-      <p>작품 전문을 OpenAI로 보내 한 번에 분석합니다. API 요금이 발생하며, 표지용 요약에는 결말이 포함될 수 있습니다.</p>
       <form onSubmit={(e) => { e.preventDefault(); analyze(); }}>
-        <label>
-          OpenAI API 키
-          <input type="password" value={userApiKey} onChange={(e) => setUserApiKey(e.target.value)}
-            autoComplete="off" spellCheck={false} placeholder="sk-…" required disabled={busy} />
-        </label>
-        <p>키는 이 화면의 메모리에만 유지하며 작품과 함께 저장하지 않습니다.</p>
-        <button type="submit" disabled={busy || !userApiKey.trim() || !book.content?.trim()}>
-          {analyzing ? '작품 분석 중…' : '장르·소개글·표지용 요약 만들기'}
+        <button type="submit" disabled={!canAnalyze}>
+          {analyzing ? '작품 분석 중…' : '장르·소개·요약 생성'}
         </button>
       </form>
       {!book.content?.trim() && <p>분석할 작품 내용이 없습니다.</p>}
@@ -37,7 +30,7 @@ export default function BookAnalysis({ book, onSaveCover, coverSaveDisabled = fa
         </div>
       )}
       <div className="book-analysis-result">
-        <p>AI가 작성한 결과입니다. 각 항목을 확인·수정할 수 있습니다. 현재 결과는 화면에서만 유지됩니다.</p>
+        <p>분석 결과를 확인하고 필요한 부분을 수정할 수 있습니다.</p>
         <label>
           예상 장르
           <input value={genre} onChange={(e) => setGenre(e.target.value)} disabled={busy}
@@ -63,17 +56,6 @@ export default function BookAnalysis({ book, onSaveCover, coverSaveDisabled = fa
           </details>
         )}
       </div>
-      <SummaryBookCoverGenerator
-        key={JSON.stringify([book.title, book.author, genre, summary])}
-        title={book.title}
-        author={book.author}
-        genre={genre}
-        summary={summary}
-        userApiKey={userApiKey}
-        disabled={busy}
-        saveDisabled={coverSaveDisabled}
-        onSave={onSaveCover}
-      />
     </section>
   );
 }
