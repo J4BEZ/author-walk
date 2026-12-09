@@ -3,6 +3,7 @@ package com.aivle.bookapp.client;
 
 import com.aivle.bookapp.exception.ExternalApiErrorException;
 import com.aivle.bookapp.exception.ExternalApiTimeoutException;
+import com.aivle.bookapp.dto.BookAnalysisResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -94,7 +95,7 @@ public class OpenAIClient {
         this.imageModel = imageModel;
     }
 
-    public Map<String, Object> analyzeBook(String title, String content) {
+    public BookAnalysisResponse analyzeBook(String title, String content) {
         JsonNode response = post("/responses", Map.of(
                 "model", "gpt-4.1-mini",
                 "store", false,
@@ -126,14 +127,12 @@ public class OpenAIClient {
                             warning -> warnings.add(warning.stringValue())
                     );
 
-                    Map<String, Object> analysis = new LinkedHashMap<>();
-
-                    analysis.put("genre", result.path("genre").stringValue());
-                    analysis.put("introduction", result.path("introduction").stringValue());
-                    analysis.put("summary", result.path("summary").stringValue());
-                    analysis.put("warnings", warnings);
-
-                    return analysis;
+                    return new BookAnalysisResponse(
+                            result.path("genre").stringValue(),
+                            result.path("introduction").stringValue(),
+                            result.path("summary").stringValue(),
+                            warnings
+                    );
                 }
             }
         }
