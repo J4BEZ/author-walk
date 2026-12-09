@@ -44,7 +44,8 @@ flowchart LR
     F <-->|REST API / JSON / Bearer Token| B[Spring Boot]
     B --> C[Controller]
     C --> S[Service]
-    S <-->|서버 API Key / 작품 분석 및 표지 생성| O[OpenAI API]
+    S --> AI[OpenAIClient]
+    AI <-->|Responses API / Images API| O[OpenAI API]
     S --> R[Repository / JPA]
     R --> DB[(H2 / PostgreSQL)]
     S --> V[표지 이미지 파일 저장소]
@@ -53,7 +54,7 @@ flowchart LR
 
 - 로컬: React + Spring Boot + H2 인메모리 DB
 - 배포 구성: Vercel 프론트엔드 + Railway 백엔드·PostgreSQL + 이미지 영구 저장용 Volume
-- AI 연동: React가 Spring Boot에 작품 분석 또는 표지 생성을 요청합니다. Spring Boot는 서버 환경변수 `OPENAI_API_KEY`로 OpenAI API를 호출하고 결과를 React에 반환합니다. 사용자가 선택한 표지는 Spring Boot API로 저장합니다.
+- AI 연동: React는 서비스 로그인 토큰으로 Spring Boot의 BOOK-07·08을 호출합니다. Spring Boot의 `OpenAIClient`는 서버 환경변수 `OPENAI_API_KEY`로 OpenAI API를 호출하고, 분석 결과 또는 표지 미리보기 데이터를 반환합니다. 표지 저장은 BOOK-04에서 처리합니다.
 
 ## 2. 기술 스택
 
@@ -75,7 +76,7 @@ flowchart LR
 ### 3.1 사전 준비
 
 - Git, JDK 17, Node.js 24.7 이상 및 npm
-- OpenAI API Key (AI 기능 이용 시 사용자 입력)
+- AI 기능을 실행하려면 백엔드 실행 환경에 `OPENAI_API_KEY`를 설정합니다.
 - PostgreSQL은 배포 프로필에서 사용하며 로컬 실행에는 별도 DB 설치가 필요하지 않습니다.
 
 > 문서의 저장소명, 로컬 주소·포트, 배포 도메인, 계정 및 파일 경로 예시는 설명용입니다. 실제 환경에 맞게 변경하세요. API 엔드포인트 및 프로젝트 내부 경로는 코드 기준으로 작성했습니다.
@@ -88,6 +89,8 @@ cd example-repository
 ### 3.2 백엔드 실행
 
 첫 번째 터미널에서 실행합니다.
+
+로컬에서 AI 기능을 확인할 때는 `backend/.env`에 `OPENAI_API_KEY`를 설정한 뒤 `backend` 디렉터리에서 서버를 실행합니다. 이미지 생성 시간이 길어지는 환경에서는 3.4절의 응답 제한 설정을 사용합니다.
 
 ```bash
 cd backend
@@ -149,10 +152,11 @@ npm run dev
 | Backend | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://example-db:5432/example_db` |
 | Backend | `SPRING_DATASOURCE_USERNAME` | `example_user` |
 | Backend | `SPRING_DATASOURCE_PASSWORD` | 실제 비밀번호는 환경변수로 별도 설정 |
-| Backend | `OPENAI_API_KEY` | (선택) 서버 전용 OpenAI 키. 없으면 시작 시 경고 로그만 남고 정상 기동 |
-| Backend | `EXTERNAL_API_CONNECT_TIMEOUT` / `EXTERNAL_API_READ_TIMEOUT` | `5s` / `25s` — 외부 API 연결·응답 시간 제한 |
+| Backend | `OPENAI_API_KEY` | AI 분석·표지 생성에 필요한 서버 전용 키. 키를 비워 두면 시작 시 경고를 남기고 서버는 정상 기동 |
+| Backend | `EXTERNAL_API_CONNECT_TIMEOUT` | 기본 `5s` — 외부 API 연결 제한 |
+| Backend | `EXTERNAL_API_READ_TIMEOUT` | 기본 `25s` — 외부 API 응답 제한. 표지 생성 검증 시 설정 예시 `120s` |
 
-백엔드 `.env`는 실행 디렉터리 기준으로 읽습니다. `.env`, DB 비밀번호, 토큰, OpenAI API Key는 Git에 커밋하지 않습니다. AI 기능의 키는 수정 화면에서 사용자 본인이 입력하며 `VITE_` 환경변수에 비밀 키를 넣지 않습니다.
+백엔드 `.env`는 실행 디렉터리 기준으로 읽습니다. 로컬에서는 `backend/.env`, 배포에서는 Railway 백엔드 서비스에 `OPENAI_API_KEY`를 설정합니다. 사용자는 서비스 로그인으로 AI 기능을 이용합니다. `.env`, DB 비밀번호, 토큰, OpenAI API 키는 Git에 커밋하지 않으며 `VITE_` 환경변수에는 공개 가능한 값만 설정합니다.
 
 ### 3.5 배포 구성 (Railway / Vercel)
 
@@ -162,6 +166,7 @@ flowchart LR
     G --> B[Railway / backend]
     U[사용자 브라우저] --> F
     U <-->|HTTPS / CORS| B
+    B <-->|작품 분석 / 표지 생성| O[OpenAI API]
     B <-->|JDBC / 내부 네트워크| P[(PostgreSQL)]
     B --> V[Volume /data/covers]
 ```
@@ -178,6 +183,7 @@ flowchart LR
 | Vercel 공개 주소 | `https://example-frontend.vercel.app` |
 | Vercel 환경변수 | `VITE_API_URL=https://example-backend.up.railway.app` |
 | Railway CORS | `APP_CORS_ALLOWED_ORIGINS=https://example-frontend.vercel.app` |
+| Railway AI 설정 | `OPENAI_API_KEY`, 필요 시 `EXTERNAL_API_READ_TIMEOUT=120s` |
 
 배포 순서: GitHub 브랜치 준비 → Railway PostgreSQL 생성 → Spring Boot 환경변수 및 Volume 설정 → 백엔드 배포 → Vercel 프론트엔드 배포 → CORS 주소 설정 및 재배포 → 통합 검증.
 
@@ -209,15 +215,15 @@ PostgreSQL 프로필은 기본적으로 `ddl-auto: validate`를 사용합니다.
 
 ### 4.2 AI 연동 API
 
-AI 분석 및 이미지 생성 기능은 React에서 OpenAI API를 직접 호출하는 형태로 구현했습니다. 기존 설계서의 BOOK-07·08 기능에 대응하며, 실제 Spring Boot 라우트와 외부 API를 구분합니다.
+React의 AI 화면은 아래 Spring Boot API에 서비스 로그인 토큰을 전달합니다. Spring Boot는 BOOK-07에서 OpenAI Responses API를, BOOK-08에서 OpenAI Images API를 호출합니다.
 
-| 기능 ID | Method | 실제 호출 대상 | 기능 | 응답 |
-| --- | --- | --- | --- | --- |
-| BOOK-07 | POST | OpenAI `/v1/responses` | 장르, 독자용 소개, 표지용 요약, 경고 생성 | 분석 JSON |
-| BOOK-08 | POST | OpenAI `/v1/images/generations` | 본문 또는 요약 기반 표지 생성 | `b64_json` 이미지 |
-| BOOK-04 | PATCH | Spring Boot `/books/{id}` | 생성 표지 영구 저장 | `BookResponse` |
+| 기능 ID | Method | Endpoint | 요청 | 권한 | 성공 응답 |
+| --- | --- | --- | --- | --- | --- |
+| BOOK-07 | POST | `/books/summary` | `title`, `content` (본문 최대 100,000자) | 로그인 | 200 `{genre, introduction, summary, warnings}` |
+| BOOK-08 | POST | `/books/cover/generate` | `title`, `author`, `genre`, `summary`, 선택값 `quality` (기본 `medium`) | 관리자 | 200 `{coverImageDataUrl}` (PNG Data URL) |
+| BOOK-04 | PATCH | `/books/{id}` | `coverImageUrl` (선택한 미리보기의 Data URL) | 작품 소유자 또는 관리자 | 200 `BookResponse` |
 
-OpenAI 호출에는 사용자 OpenAI API Key, 작품 저장에는 서비스 로그인 세션 토큰을 사용합니다.
+BOOK-07·08은 작품 ID 없이 현재 수정 폼의 값으로 호출할 수 있습니다. 본문 기반 표지 생성은 BOOK-07의 분석 결과에서 장르와 요약을 받아 BOOK-08에 전달합니다. 사용자가 편집한 장르·요약으로도 BOOK-08을 호출할 수 있습니다.
 
 ### 4.3 회원·인증 API
 
@@ -284,10 +290,12 @@ OpenAI 호출에는 사용자 OpenAI API Key, 작품 저장에는 서비스 로�
 | 200 / 201 / 204 | 조회·수정 성공 / 등록 성공 / 본문 없는 성공 |
 | 400 | 입력 검증 실패, 잘못된 JSON, 경로 매개변수 타입 오류 |
 | 401 | 인증 실패, 누락·만료·무효화된 토큰 |
-| 403 | 작품 소유자 또는 관리자 권한 없음 |
+| 403 | 작품 수정·삭제 권한 없음 또는 관리자 전용 표지 생성 권한 없음 |
 | 404 | 작품·회원 또는 요청 경로 없음 (`message` 반환) |
 | 409 | 중복 아이디 및 데이터 제약 위반 |
 | 500 | 처리되지 않은 서버 오류 |
+| 502 | OpenAI 오류 응답 또는 분석·이미지 응답 검증 실패 |
+| 504 | OpenAI 연결 실패 또는 응답 시간 초과 |
 
 ```json
 {
@@ -296,7 +304,7 @@ OpenAI 호출에는 사용자 OpenAI API Key, 작품 저장에는 서비스 로�
 }
 ```
 
-세부 데이터 계약은 [API 정의서](docs/Book_API_Spec.md)를 참고합니다. 문서와 실제 코드의 차이가 있는 항목은 최종 코드의 동작을 기준으로 정리했습니다.
+세부 데이터 계약은 [API 정의서](docs/Book_API_Spec.md)를 참고합니다. BOOK-07·08의 구현 상태와 권한은 PR #73이 병합된 `dev`를 기준으로 위 표에 정리했습니다.
 
 ## 5. R&R (역할 및 업무 분담)
 
@@ -356,6 +364,12 @@ OpenAI 호출에는 사용자 OpenAI API Key, 작품 저장에는 서비스 로�
 
 > 인증 전환은 조별 발표자료의 트러블슈팅 내용이며, 나머지는 코드와 배포 가이드에 근거한 연동·구현 이슈 및 대응입니다.
 
+### 6.6 AI 표지 생성 타임아웃
+
+- BOOK-08 요청의 프론트엔드 대기 한도는 150초입니다. Spring Boot의 OpenAI 응답 제한은 기본 25초이므로 이미지 생성이 길어지면 서버가 먼저 `504`를 반환할 수 있습니다. 로컬 `backend/.env`와 Railway에서는 필요에 따라 `EXTERNAL_API_READ_TIMEOUT=120s`처럼 응답 제한을 조정할 수 있습니다.
+- 화면은 서버 `504`와 브라우저 `TimeoutError`에 대해 재시도 안내를 표시합니다. 백엔드에는 외부 API 타임아웃 전달과 `504` 응답을 검증하는 테스트가 포함되어 있습니다.
+- PR #73에는 백엔드 테스트 172개 통과가 기록되어 있습니다(프론트엔드 PR #72 병합 전 통합 기준). 실제 OpenAI 키를 사용한 화면 검증은 PR의 확인 항목에 남아 있습니다. 통합 검증에서는 작품 분석, 두 표지 생성 흐름, 미리보기 후 저장, 일반 회원의 `403`, 타임아웃 시 기존 표지 유지를 확인합니다. [PR #73](https://github.com/J4BEZ/author-walk/pull/73)
+
 ## 7. 주요 구현 결과 (미션 1~7)
 
 | 미션 | 구현 결과 |
@@ -366,7 +380,7 @@ OpenAI 호출에는 사용자 OpenAI API Key, 작품 저장에는 서비스 로�
 | 4 | 등록·부분 수정·삭제 API, 입력 검증, React 연동 |
 | 5 | 사용자 정의 예외 및 서비스 트랜잭션 |
 | 6 | GlobalExceptionHandler 기반 404 / 400 및 공통 오류 처리 |
-| 7 | OpenAI AI 표지 생성, React 미리보기, PATCH 표지 저장 |
+| 7 | Spring Boot를 통한 AI 작품 분석·표지 생성, React 미리보기, PATCH 표지 저장 |
 
 ### 7.1 미션 1·2 — 설계 및 계층 골격
 
@@ -650,24 +664,30 @@ public ResponseEntity<ApiErrorResponse> handleInvalidInput(MethodArgumentNotVali
 
 ### 7.4 미션 7 — AI 도서표지 이미지 생성 및 저장
 
-작품을 등록한 뒤 수정 화면에서 제목·작가·본문으로 표지를 생성하거나, AI 분석을 통해 생성한 장르와 표지용 요약을 편집하여 표지를 생성합니다. 미리보기에서 표지를 선택하고 저장하면 기존 작품의 표지 정보만 PATCH로 반영됩니다.
+작품을 등록한 뒤 수정 화면에서 두 가지 입력 흐름으로 표지를 만들 수 있습니다. **본문 기반 표지 생성**은 BOOK-07로 본문을 분석해 장르와 요약을 얻은 뒤 BOOK-08을 호출합니다. **장르·요약 기반 표지 생성**은 화면에서 확인하고 편집한 장르와 요약을 사용해 BOOK-08을 호출합니다. 두 흐름 모두 Spring Boot를 통해 처리되며, 이미지 생성 요청에는 제목·작가·장르·요약을 사용합니다. 미리보기에서 저장을 누르면 BOOK-04로 작품의 표지를 갱신합니다.
 
 ```mermaid
 sequenceDiagram
     actor U as 사용자
     participant R as React
-    participant O as OpenAI API
     participant B as Spring Boot
+    participant O as OpenAI API
     participant F as 이미지 파일
     participant D as DB
-    U->>R: 작품 선택 및 AI 표지 생성
-    opt AI 작품 분석
-        R->>O: POST /v1/responses
-        O-->>R: 장르 / 소개 / 요약 / 경고
-        U->>R: 분석 내용 확인 및 편집
+    U->>R: 본문 기반 표지 생성 또는 AI 작품 분석
+    R->>B: BOOK-07 POST /books/summary (제목, 본문)
+    B->>O: POST /v1/responses
+    O-->>B: 분석 결과
+    B-->>R: 장르 / 소개 / 요약 / 경고
+    opt 장르·요약 기반 표지 생성
+        R-->>U: 분석 결과 표시
+        U->>R: 장르·요약 확인 및 편집 후 표지 생성
     end
-    R->>O: POST /v1/images/generations
-    O-->>R: b64_json
+    R->>B: BOOK-08 POST /books/cover/generate (제목, 작가, 장르, 요약)
+    B->>B: 로그인 및 관리자 권한 확인
+    B->>O: POST /v1/images/generations
+    O-->>B: Base64 PNG 이미지
+    B-->>R: coverImageDataUrl
     R-->>U: Data URL 표지 미리보기
     U->>R: 표지 저장
     R->>B: PATCH /books/{id} (coverImageUrl)
@@ -678,30 +698,18 @@ sequenceDiagram
     R-->>U: 작품 표지 갱신
 ```
 
-**`openaiImageApi.js` 핵심 발췌 (오류 처리 등 일부 생략)**
+**`useSummaryBookCoverGenerator.js` — 표지 생성 요청 (발췌)**
 
 ```javascript
-const res = await fetch(OPENAI_IMAGE_API_URL, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`,
-  },
-  body: JSON.stringify({
-    model: 'gpt-image-2',
-    prompt,
-    n: 1,
-    size: '1024x1536',
-    quality: selectedQuality,
-    output_format: 'png',
-  }),
-  signal,
-});
-// 응답 및 이미지 데이터 검증 후
-const data = await res.json();
-const base64 = data?.data?.[0]?.b64_json;
-// Base64 검증 코드 생략
-return `data:image/png;base64,${base64}`;
+const coverInput = content === undefined
+  ? { genre, summary }
+  : await summarizeBook({ title, content }, token);
+if (!mountedRef.current) return;
+
+const image = await generateBookCover(
+  { title, author, genre: coverInput.genre, summary: coverInput.summary },
+  token,
+);
 ```
 
 **`booksApi.js` — 표지 단독 저장**
@@ -726,7 +734,8 @@ return bookRepository.save(existing);
 
 표지 처리 결과:
 
-- AI 분석은 구조화된 JSON 응답을 받아 필드·길이를 검증합니다.
+- Spring Boot는 구조화된 AI 분석 응답의 필드와 길이를 검증합니다. 표지 생성 프롬프트가 32,000자를 초과하면 `400`을 반환합니다.
+- 표지 생성은 현재 관리자에게 허용되며 일반 회원의 요청에는 `403`을 반환합니다. 구독 기반 생성 권한과 요청 한도는 정책 확정 후 적용할 예정입니다.
 - Base64 Data URL을 검증하고, 디코딩된 이미지 최대 7 MiB 및 이미지 크기 제한을 적용합니다.
 - 원본 PNG, 최대 폭 320px의 WebP 썸네일을 저장하고 DB에는 파일 경로를 기록합니다.
 - 목록은 썸네일, 상세·수정 화면은 원본을 활용하며 표지 교체·삭제 시 파일 정리를 트랜잭션과 연동합니다.
@@ -741,7 +750,7 @@ return bookRepository.save(existing);
 | 회원 관리 | 회원가입, 아이디 확인, 로그인·로그아웃, 내 정보, 비밀번호 변경, 회원 탈퇴 |
 | 내 작품 | 인증된 사용자 작품만 조회 |
 | 좋아요 | 회원별 좋아요 등록·취소, 집계 및 화면 상태 동기화 |
-| AI 기능 | 작품 분석, 장르·소개·요약 생성, 본문 또는 요약 기반 표지 생성·저장 |
+| AI 기능 | BOOK-07 작품 분석, BOOK-08 장르·요약 기반 표지 미리보기, BOOK-04 표지 저장 |
 | 이미지 | 원본·썸네일 파일 관리, 정적 리소스 제공 |
 
 기존 저장소의 화면 예시 이미지:
@@ -793,10 +802,10 @@ frontend/
 ### 8.3 핵심 모듈
 
 - `api/client.js`: Base URL, Bearer 인증, HTTP 오류 및 204 응답 처리, 이미지 URL 변환
-- `features/books/api/booksApi.js`: CRUD, 내 작품, 표지 저장 및 좋아요 API
+- `features/books/api/booksApi.js`: CRUD, 내 작품, BOOK-08 표지 생성, BOOK-04 표지 저장 및 좋아요 API
 - `features/books/hooks/useBooks.js`: 목록·상세·내 작품 상태 관리, 좋아요 요청 중복 방지 및 응답 순서 관리
 - `features/auth/`: 회원 API, 로그인 상태 및 입력 검증
-- `features/OpenAI_Integration/`: 작품 분석 및 표지 생성 API, 훅, 미리보기 컴포넌트
+- `features/OpenAI_Integration/`: BOOK-07 작품 분석 요청, 분석·표지 생성 훅, 미리보기 컴포넌트
 
 ### 8.4 개발 명령
 
@@ -821,6 +830,7 @@ backend/
 ├── src/main/
 │   ├── java/com/aivle/bookapp/
 │   │   ├── BookappApplication.java
+│   │   ├── client/           # OpenAIClient
 │   │   ├── config/           # WebConfig, PasswordConfig, RestClientConfig, OpenAiKeyCheck
 │   │   ├── auth/             # 인증 인터셉터, 세션, ArgumentResolver
 │   │   ├── domain/           # JPA Entity
@@ -857,7 +867,7 @@ cd backend
 
 Windows에서는 `./gradlew` 대신 `.\gradlew.bat`를 사용합니다.
 
-저장소에는 `BookServiceTests`, `BookcoverServiceTest`, `BookLikeServiceTest`, `GlobalExceptionHandlerTest`, `AuthSessionFlowTests`, `LoginSessionPersistenceTests`, `CoverUtilTest`, `ValidationRulesTest` 등 테스트 코드가 포함되어 있습니다.
+저장소에는 `BookAiServiceTest`, `BookServiceTests`, `BookcoverServiceTest`, `BookLikeServiceTest`, `GlobalExceptionHandlerTest`, `AuthSessionFlowTests`, `LoginSessionPersistenceTests`, `CoverUtilTest`, `ValidationRulesTest` 등 테스트 코드가 포함되어 있습니다.
 
 자세한 설정 및 실행 방법은 [Backend README](backend/README.md)를 참고합니다.
 
