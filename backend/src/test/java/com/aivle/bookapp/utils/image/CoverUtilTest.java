@@ -1,5 +1,6 @@
 package com.aivle.bookapp.utils.image;
 
+import com.aivle.bookapp.exception.InvalidCoverImageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -113,17 +114,17 @@ class CoverUtilTest {
     void invalidDataUrlTest() {
 
         assertThatThrownBy(() -> coverUtil.saveCover(null))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidCoverImageException.class);
 
         assertThatThrownBy(() -> coverUtil.saveCover(""))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidCoverImageException.class);
 
         assertThatThrownBy(() -> coverUtil.saveCover("invalid"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidCoverImageException.class);
 
         assertThatThrownBy(() -> coverUtil.saveCover(
                 "data:image/png;base64,abcde"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidCoverImageException.class);
     }
 
     @Test
@@ -137,7 +138,7 @@ class CoverUtilTest {
         );
 
         assertThatThrownBy(() -> coverUtil.saveCover(invalidDataUrl))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidCoverImageException.class)
                 .hasMessageContaining("일치하지 않습니다");
     }
 
@@ -150,7 +151,7 @@ class CoverUtilTest {
                 + Base64.getEncoder().encodeToString(imageBytes);
 
         assertThatThrownBy(() -> coverUtil.saveCover(dataUrl))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidCoverImageException.class)
                 .hasMessageContaining("7 MiB");
     }
 
@@ -160,7 +161,7 @@ class CoverUtilTest {
         String dataUrl = createDataUrl(4097, 4096);
 
         assertThatThrownBy(() -> coverUtil.saveCover(dataUrl))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidCoverImageException.class)
                 .hasMessageContaining("픽셀");
     }
 
