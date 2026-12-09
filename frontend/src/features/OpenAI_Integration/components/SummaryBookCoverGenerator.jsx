@@ -1,4 +1,5 @@
 import { useSummaryBookCoverGenerator } from '../hooks/useSummaryBookCoverGenerator.js';
+import '../../../styles/BookCoverGenerator.css';
 
 /**
  * 부모는 표지 생성에 사용하는 입력이 바뀌면 key를 바꿔 이전 미리보기를 초기화합니다.
@@ -18,18 +19,18 @@ export default function SummaryBookCoverGenerator({ title, author, content, genr
   const canGenerate = !busy && Boolean(token) && hasBookInfo && hasCoverInputs;
 
   return (
-    <div aria-busy={busy}>
-      <button type="button" onClick={generate} disabled={!canGenerate}>
+    <div className="book-cover-generator" aria-busy={busy}>
+      <button type="button" className="cover-gen-submit" onClick={generate} disabled={!canGenerate}>
         {generating ? '표지 생성 중…' : generateLabel}
       </button>
-      {!hasCoverInputs && <p>{inputNotice}</p>}
-      {generating && <p role="status">표지를 생성하고 있습니다.</p>}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {!hasCoverInputs && <p className="cover-gen-status">{inputNotice}</p>}
+      {generating && <p className="cover-gen-status cover-gen-status--loading" role="status">표지를 생성하고 있습니다.</p>}
+      {error && <p className="cover-gen-error" role="alert">{error}</p>}
+      {message && <p className="cover-gen-status" role="status">{message}</p>}
       {cover && (
-        <div>
-          <img src={cover} alt={`${title} 표지 미리보기`} width={280} />
-          {onSave && <button type="button" onClick={save} disabled={busy || saveDisabled}>
+        <div className="cover-gen-result">
+          <img className="generated-cover" src={cover} alt={`${title} 표지 미리보기`} />
+          {onSave && <button type="button" className="cover-gen-save" onClick={save} disabled={busy || saveDisabled}>
             {saving ? '저장 중…' : '이 표지 저장'}
           </button>}
           {onSave && <p>저장하면 현재 작품 표지가 교체됩니다.</p>}

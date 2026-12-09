@@ -310,7 +310,7 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
 
                 <BookAnalysis book={aiBook} analysis={analysis} />
               </section>
-              <section className="book-create-ai-section">
+              <section className="book-create-ai-section book-edit-summary-cover">
                 <h2>장르·요약 기반 표지 생성</h2>
 
                 <SummaryBookCoverGenerator
