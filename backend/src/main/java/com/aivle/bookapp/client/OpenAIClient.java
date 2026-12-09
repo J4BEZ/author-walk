@@ -3,6 +3,7 @@ package com.aivle.bookapp.client;
 
 import com.aivle.bookapp.exception.ExternalApiErrorException;
 import com.aivle.bookapp.exception.ExternalApiTimeoutException;
+import com.aivle.bookapp.exception.PromptLengthExceededException;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
@@ -170,7 +171,7 @@ public class OpenAIClient {
         );
 
         if (prompt.length() > 32_000) {
-            throw new IllegalArgumentException(
+            throw new PromptLengthExceededException(
                     "이미지 생성 프롬프트는 32,000자를 초과할 수 없습니다."
             );
         }
