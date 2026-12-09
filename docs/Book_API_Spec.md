@@ -20,7 +20,7 @@
 | BOOK-03 | POST | `/books` | 작품 등록 | 로그인 | 201, BookResponse | `createBook(input, token)` |
 | BOOK-04 | PATCH | `/books/{id}` | 작품 부분 수정 및 AI 표지 저장 | 소유자 또는 admin | 200, BookResponse | `updateBook()`, `saveCover()` |
 | BOOK-05 | DELETE | `/books/{id}` | 작품 삭제 | 소유자 또는 admin | 204 No Content | `deleteBook(id, token)` |
-| BOOK-06 | GET | `/books/mine` | 내 작품 전체 조회 | 로그인 | 200, BookResponse[] | `getMyBooks(token)` (예정) |
+| BOOK-06 | GET | `/books/mine` | 내 작품 전체 조회 | 로그인 | 200, BookResponse[] | `getMyBooks(token)` |
 | BOOK-07 | POST | `/books/summary` | 작품 내용 요약 및 분석 | 로그인 | 200, BookAnalysisResponse | 구현 예정 |
 | BOOK-08 | POST | `/books/cover/generate` | 요약 기반 AI 표지 이미지 생성 | 로그인 + AI 표지 생성 권한 | 200, CoverGenerationResponse | 구현 예정 |
 
@@ -77,7 +77,7 @@
 
 - 요청 예시 `GET /books/1`. 본문은 없으며 인증은 선택이다.
 - 성공 `200 OK`: `BookResponse` 객체.
-- 실패 `404` 목표 응답은 `{"message":"작품을 찾을 수 없습니다. id: 1"}`이다. ID 형식이 잘못되면 `400`을 반환한다. 현재 404 본문과 전환 범위는 4절을 참고한다.
+- 작품을 찾을 수 없으면 `404`와 `{"message":"작품을 찾을 수 없습니다. id: 1"}`을 반환한다. ID 형식이 잘못되면 `400`을 반환한다.
 
 ### BOOK-03 — POST /books
 
@@ -174,7 +174,7 @@ Authorization: Bearer <token>
 
 ### BOOK-06 — GET /books/mine
 
-- 구현 상태: 명세 추가, 백엔드와 프론트 연동은 구현 예정.
+- 구현 상태: 백엔드와 프론트 연동 완료.
 - 요청: `Authorization: Bearer <token>` 필수. 요청 본문과 쿼리 파라미터는 없다.
 - 처리: 인증 토큰으로 회원을 식별하고, 해당 회원이 소유한 모든 작품을 조회한다. 관리자도 이 경로에서는 본인 작품을 조회한다.
 - 성공 `200 OK`: `BookResponse[]` JSON 배열. 등록한 작품이 없으면 `[]`를 반환한다. 페이지네이션과 서버 정렬 조건은 정의하지 않는다.
@@ -216,7 +216,7 @@ BOOK-07·08의 공통 오류는 잘못된 입력 `400`, 유효한 세션 없음 
 | 404 | 등록되지 않은 요청 경로 | `{"message":"요청 경로를 찾을 수 없습니다."}` |
 | 500 | 내부 오류 | `{"message":"서버 오류가 발생했습니다."}` |
 
-표의 `404` 본문은 목표 계약이다. 현재 `GlobalExceptionHandler`는 작품·회원 미존재 시 `{}`를 반환한다. `/auth/me`에서 토큰에 해당하는 회원이 없는 경우는 인증 실패로 `401`을 반환한다.
+`/auth/me`에서 토큰에 해당하는 회원이 없는 경우는 인증 실패로 `401`을 반환한다.
 
 PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답을 처리한다. `@Valid` 요청 검증 실패는 `message`와 필드별 `errors`를 반환하며, DB 제약 위반은 `409`와 일반 충돌 메시지를 반환한다. `401`·`403`으로 인증·인가 실패를 구분한다. 회원가입 필드별 오류가 필요한 경우 `{"errors":{"userId":"이미 사용 중인 아이디입니다."}}` 형식을 유지한다. 내부 스택, 해시, 토큰 등은 응답에 포함하지 않는다. 프론트 `booksApi.js`는 401/403을 `NOT_OWNER`, 404를 숫자 `404`로 변환하므로 HTTP 상태가 중요하다.
 
@@ -231,10 +231,10 @@ PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답
 | USER-01 | POST | `/auth/signup` | 공개 | 201, `{message}` | `signup(userId, password)` |
 | USER-02 | POST | `/auth/login` | 공개 | 200, `{token}` | `login(userId, password)` |
 | USER-03 | GET | `/auth/me` | Bearer 세션 토큰 필수 | 200, `{user:{userId,role}}` | `getMe(token)` |
-| USER-04 | GET | `/auth/userIdAvailability?userId={userId}` | 공개 | 200, `{available}` | 구현 예정 |
-| USER-05 | PATCH | `/auth/me/password` | Bearer 세션 토큰 필수 | 204 No Content | 구현 예정 |
-| USER-06 | DELETE | `/auth/me` | Bearer 세션 토큰 필수 | 204 No Content | 구현 예정 |
-| USER-07 | POST | `/auth/logout` | Bearer 세션 토큰 필수 | 204 No Content | 구현 예정 |
+| USER-04 | GET | `/auth/userIdAvailability?userId={userId}` | 공개 | 200, `{available}` | `checkUserIdAvailability(userId)` (구현 완료) |
+| USER-05 | PATCH | `/auth/me/password` | Bearer 토큰 필수 | 204 No Content | `changePassword(token, currentPassword, newPassword)` (구현 완료) |
+| USER-06 | DELETE | `/auth/me` | Bearer 토큰 필수 | 204 No Content | `withdrawAccount(token)` (구현 완료) |
+| USER-07 | POST | `/auth/logout` | Bearer 토큰 필수 | 204 No Content | `logout(token)` (구현 완료) |
 
 `UserController`에는 `@RequestMapping("/auth")`를 두고, 각각 `@PostMapping("/signup")`, `@PostMapping("/login")`, `@GetMapping("/me")`으로 매핑한다. POST 요청은 `Content-Type: application/json`을 사용한다.
 
@@ -261,7 +261,7 @@ PR #33의 `GlobalExceptionHandler`와 `ApiErrorResponse`가 공통 오류 응답
 
 세션 유효 기간은 `SESSION_TTL`로 설정하며 기본값은 1시간이다. 세션 방식으로 전환한 뒤에는 다시 로그인한다.
 
-USER-04~06은 백엔드에 구현되어 있다. USER-07은 목표 계약이며 현재 서비스는 로그아웃을 지원하지 않는다. `204 No Content`는 본문 없이 반환한다.
+USER-04~07은 백엔드와 프론트에 구현되어 있다. `204 No Content`는 본문 없이 반환한다.
 
 #### USER-04 — GET /auth/userIdAvailability
 
@@ -274,7 +274,7 @@ USER-04~06은 백엔드에 구현되어 있다. USER-07은 목표 계약이며 �
 
 - `Authorization: Bearer <token>`와 JSON 본문이 필요하다. 회원은 토큰으로 식별한다.
 - 요청 예시 `{"currentPassword":"Current1!","newPassword":"Updated2!"}`. 두 필드는 필수이며 신규 비밀번호에는 회원가입의 비밀번호 규칙을 적용한다.
-- 현재 비밀번호를 검증하고 신규 비밀번호 해시를 저장한 뒤 `204 No Content`를 반환한다. 비밀번호 변경 시 기존 세션 무효화는 후속 구현 항목이다.
+- 현재 비밀번호를 검증하고 신규 비밀번호 해시를 저장한다. 해당 회원의 기존 로그인 세션을 모두 무효화하고 `204 No Content`를 반환한다.
 - 본문 검증 실패 또는 현재 비밀번호 불일치는 `400 Bad Request`와 해당 필드의 `errors`를 반환한다. 토큰이 없거나 유효하지 않으면 `401 Unauthorized`를 반환한다.
 
 #### USER-06 — DELETE /auth/me
@@ -323,8 +323,8 @@ USER-04~06은 백엔드에 구현되어 있다. USER-07은 목표 계약이며 �
 
 | 영역 | 코드에 반영된 내용 | 연동에 필요한 작업 |
 |---|---|---|
-| 작품 CRUD | 등록 소유자 연결, 수정·삭제 권한 확인, `BookResponse`, 표지 저장·정리가 구현되어 있다. | BOOK-06 내 작품 조회와 프론트 연결 |
-| 회원 | 회원가입, 세션 발급 및 검증, 아이디 중복 확인, 비밀번호 변경, 탈퇴가 구현되어 있다. | 로그아웃 및 비밀번호 변경 시 세션 무효화 |
+| 작품 CRUD | 등록 소유자 연결, 수정·삭제 권한 확인, `BookResponse`, 표지 저장·정리, BOOK-06 내 작품 조회 및 프론트 연동이 구현되어 있다. | 내 작품 조회 권한 및 응답 검증 |
+| 회원 | 회원가입, 세션 발급 및 검증, 아이디 중복 확인, 비밀번호 변경 시 기존 세션 무효화, 탈퇴, 로그아웃이 구현되어 있다. | 보호된 API에서 무효화된 토큰 거부 확인 |
 | CORS | `APP_CORS_ALLOWED_ORIGINS`로 허용 Origin을 설정한다. 기본값은 `http://localhost:5173`이다. | 배포 환경에서 실제 프론트 Origin을 등록하고 검증 |
 
 작품·회원·좋아요·로그인 세션 저장 모델은 [Book_ERD.md](Book_ERD.md)를 참고한다.
@@ -343,10 +343,10 @@ flowchart LR
 |---|---|
 | 1 | 기존 데이터 이관 정책과 PostgreSQL 스키마 마이그레이션 확정 |
 | 2 | 작품 조회 API의 응답 DTO 및 오류 상태 매핑 검증 |
-| 3 | 로그인 세션 기반 인증·인가를 검증하고 로그아웃 및 비밀번호 변경 시 세션 무효화를 구현 |
+| 3 | 로그인 세션 기반 인증·인가와 로그아웃 및 비밀번호 변경 시 세션 무효화를 검증 |
 | 4 | React `.env`에 `VITE_API_URL=http://localhost:8080` 설정, Vite 재시작, 허용할 Origin에 `http://localhost:5173` 추가; 배포 주소 별도 설정 |
 | 5 | 표지 파일 저장 및 `/covers` 제공, 좋아요 API 호환 및 E2E 테스트 |
-| 6 | `GET /books/mine`에서 로그인 회원의 소유 작품을 조회하고, 프론트 `/my-books` 화면에서 이 API를 호출하도록 연결 |
+| 6 | 프론트 `/my-books` 화면이 `GET /books/mine`을 호출하고 로그인 회원의 소유 작품만 표시하는지 검증 |
 | 7 | 서버 기반 요약과 표지 생성 API를 추가하고, 작품 등록·수정 화면의 분석·생성·미리보기·저장 흐름을 연결 |
 
 권장 Controller 형태: 클래스에 `@RequestMapping("/books")`, 각각 `@GetMapping`, `@GetMapping("/{id}")`, `@PostMapping`, `@PatchMapping("/{id}")`, `@DeleteMapping("/{id}")`, `@GetMapping("/mine")`. 응답에는 Entity 직접 직렬화보다 DTO를 사용한다.
@@ -355,7 +355,7 @@ flowchart LR
 
 - [ ] GET 목록 응답이 배열이며 검색/정렬, 빈 목록이 정상 동작한다.
 - [ ] 내 작품 조회는 로그인 회원의 작품만 반환한다. 다른 회원의 작품 제외, 빈 목록의 `200 []`, 토큰 누락·만료 시 `401`을 확인한다.
-- [ ] GET 상세 응답이 공통 Book 계약을 따르며 존재하지 않는 작품은 404다. 오류 메시지를 연동한 후 작품·회원 미존재 및 잘못된 경로의 `message`를 각각 확인한다. 좋아요 DTO를 연동한 후 집계값도 확인한다.
+- [ ] GET 상세 응답이 `BookResponse` 계약을 따르는지 확인한다. 작품·회원 미존재 및 잘못된 경로의 `404` 응답에서 각각 `message`를 확인한다. 좋아요 집계값도 확인한다.
 - [ ] POST 등록 후 `id`는 숫자, `userId`는 토큰 주인이다. 좋아요 DTO 연동 후 새 작품의 집계값이 0인지 확인한다.
 - [ ] PATCH 제목만 변경하면 다른 필드는 유지된다.
 - [ ] PATCH 표지 단독 요청과 표지+updatedAt 요청 모두 정상 저장 및 조회된다.
@@ -365,9 +365,9 @@ flowchart LR
 - [ ] 회원가입 성공은 201이며, 입력 오류와 중복 아이디는 각각 400·409와 필드별 `errors`를 반환한다.
 - [ ] 로그인 토큰으로 내 정보를 조회할 수 있고, 잘못된 로그인 및 누락·만료된 토큰은 401이다.
 - [ ] 아이디 중복확인에서 사용 가능·이미 사용 중·형식 오류를 검증한다.
-- [ ] 비밀번호 변경 후 새 비밀번호로 로그인할 수 있고, 이전 비밀번호로는 로그인할 수 없다. 세션 무효화 구현 후 기존 토큰으로 보호된 API를 호출하면 401인지 확인한다.
+- [ ] 비밀번호 변경 후 새 비밀번호로 로그인할 수 있고, 이전 비밀번호로는 로그인할 수 없다. 기존 토큰으로 보호된 API를 호출하면 401인지 확인한다.
 - [ ] 소유 작품이 있는 회원도 별도 동의 값 없이 탈퇴할 수 있다. 성공 시 계정, 소유 작품, 삭제된 작품의 좋아요, 회원이 남긴 좋아요가 정리되고 기존 토큰은 사용할 수 없다.
-- [ ] 로그아웃 구현 후 204를 반환하고 로그아웃에 사용한 토큰으로 보호된 API를 호출하면 401이다.
+- [ ] 로그아웃은 204를 반환하고, 로그아웃에 사용한 토큰으로 보호된 API를 호출하면 401이다.
 - [ ] 표지 원본/썸네일 접근이 정상이다.
 - [ ] 작품 ID 없이 요약과 표지 미리보기를 생성할 수 있고, 사용자가 저장할 때 작품에 표지가 반영된다.
 - [ ] 인증 실패·생성 권한 부족·요청 한도 초과는 외부 AI 호출 전에 처리하고, 호출 실패·타임아웃 시 기존 작품과 표지가 유지된다.
