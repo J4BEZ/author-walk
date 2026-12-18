@@ -4,6 +4,9 @@
 
 `KT AIVLE School 10기` · `02반 04조` · `5차 미니프로젝트` · `도서관리시스템 및 AI 표지 이미지 생성`
 
+6차 CI 설정은 [CodePipeline 연결 가이드](docs/codepipeline-guide.md)를 참고합니다.   
+CodeBuild는 **Java 17과 Node.js 24를 지원하는 이미지**를 선택하고, 결과물은 최상위 `dist/`에 모읍니다.
+
 ## 1. 프로젝트 개요
 
 ### 1.1 서비스 소개
