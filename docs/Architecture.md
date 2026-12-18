@@ -144,7 +144,7 @@ flowchart TD
 ### 완료 기준
 
 - 새 커밋에서 CodeBuild가 성공한다.
-- S3 아티팩트에 실행 JAR와 `dist/index.html`이 포함된다.
+- S3 아티팩트 ZIP에 `backend/app.jar`와 `frontend/index.html`이 포함된다.
 
 ## 2. 2일차 EC2 자동 배포
 
