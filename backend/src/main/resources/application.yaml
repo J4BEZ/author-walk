@@ -51,6 +51,14 @@ app:
     # 서버 전용 OpenAI 키 (기본값 없음, 프론트 VITE_ 변수에 넣지 않기)
     api-key: ${OPENAI_API_KEY:}
 
+# Actuator : 웹에는 health 만 공개 (ALB 헬스체크용, 로그인 없이 UP/DOWN 만 응답)
+# env, metrics, loggers 등은 내부 정보가 드러나므로 공개 X
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
 ---
 spring:
   config:
