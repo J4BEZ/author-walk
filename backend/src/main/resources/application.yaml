@@ -1,6 +1,8 @@
 # 서버 설정
 server:
   port: ${PORT:8080}
+  # 종료 신호 (SIGTERM) 를 받으면 새 요청은 받지 않고, 처리 중인 요청을 마친 뒤 종료 (기본값과 같지만 배포 동작이라 명시)
+  shutdown: graceful
 
 spring:
   application:
@@ -22,6 +24,10 @@ spring:
   # 엔티티의 LAZY 필드는 서비스 (트랜잭션) 안에서만 접근
   jpa:
     open-in-view: false
+  # graceful 종료 때 처리 중인 요청을 기다리는 최대 시간, 넘으면 남은 요청을 끊고 종료
+  # 외부 API 응답 대기 (EXTERNAL_API_READ_TIMEOUT) 보다 길게 둘 것
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
 
 
 
