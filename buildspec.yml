@@ -6,7 +6,6 @@ env:
     VITE_API_URL: /api
     # CI 테스트는 H2 기반 local 프로필을 사용하며 실제 OpenAI 키는 넣지 않습니다.
     SPRING_PROFILES_ACTIVE: local
-    OPENAI_API_KEY: ""
 
 phases:
   install:
@@ -56,3 +55,9 @@ artifacts:
   base-directory: dist
   files:
     - "**/*"
+
+#로컬 캐시, 다음 비드 부터 Gradle 다운 생략
+cache:
+  paths:
+    - /root/.gradle/caches/**/*
+    - /root/.gradle/wrapper/**/*
